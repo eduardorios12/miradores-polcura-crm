@@ -18,7 +18,7 @@ async function readRaw() {
   // Se lee head antes que el contenido: si alguien escribe entremedio, el put falla y se reintenta.
   let h;
   try { h = await head(PATH); }
-  catch (e) { if (/not.?found/i.test(e.name + e.message)) return null; throw e; }
+  catch (e) { if (/not.?found|does not exist/i.test(e.name + e.message)) return null; throw e; }
   if (cache && etag === h.etag) return { d: structuredClone(cache), e: etag };
   const r = await get(PATH, { access: 'private', useCache: false });
   if (!r || !r.stream) return null;
