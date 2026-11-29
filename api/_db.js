@@ -63,8 +63,8 @@ const PB_AUTOS = [
     pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'pb_hola' }, { espera: 0, accion: 'tarea', tipo: 'llamar', txt: 'Día 0: llamar hasta lograr contacto telefónico' },
       { espera: 1, accion: 'whatsapp', plantilla: 'pb_dia1' }, { espera: 1, accion: 'tarea', tipo: 'llamar', txt: 'Día 1: segundo intento de llamada' },
       { espera: 4, accion: 'whatsapp', plantilla: 'pb_dia4' }, { espera: 4, accion: 'tarea', tipo: 'llamar', txt: 'Día 4: último intento de llamada' }] },
-  { id: 'pb_contacto', nombre: 'Manual · Contactado: brochure + cotización y gracias tras un día libre', activa: true, trigger: 'etapa', etapa: 'contactado', filtro: {}, detener: true,
-    pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'pb_brochure' }, { espera: 0, accion: 'tarea', tipo: 'cotizar', txt: 'Enviar cotización con el financiamiento que pidió' }, { espera: 2, accion: 'whatsapp', plantilla: 'pb_gracias' }] },
+  { id: 'pb_contacto', nombre: 'Manual · Contactado: brochure y cotización', activa: true, trigger: 'etapa', etapa: 'contactado', filtro: {}, detener: true,
+    pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'pb_brochure' }, { espera: 0, accion: 'tarea', tipo: 'cotizar', txt: 'Enviar cotización con el financiamiento que pidió' }, ] },
   { id: 'pb_llamada', nombre: 'Manual · Recordatorio el día antes de una llamada agendada', activa: true, trigger: 'llamada_antes', dias: 1, filtro: {},
     pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'pb_rec_llamada' }] },
   { id: 'pb_agendada', nombre: 'Manual · Visita agendada: confirmar lugar y hora', activa: true, trigger: 'etapa', etapa: 'visita_agendada', filtro: {}, detener: true,
@@ -82,6 +82,21 @@ const PB_AUTOS = [
   { id: 'pb_inactivo', nombre: 'Manual · Sin respuesta en 7 días: seguimiento suave', activa: true, trigger: 'inactividad', dias: 7, etapas: ['nuevo', 'contactado'], filtro: {},
     pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'wa_seguimiento' }, { espera: 0, accion: 'tarea', tipo: 'llamar', txt: 'Seguimiento: intentar llamada' }] },
 ];
+// Seguimientos automáticos (v2). Cada mensaje se omite si ya se hizo a mano o por otra vía (ver _auto.js).
+const PB_AUTOS_2 = [
+  { id: 'pb_brochure_seg', nombre: 'Brochure recibido hace 2 días y sin contacto: ¿pudiste verlo?', activa: true, trigger: 'brochure_enviado', dias: 2, etapas: ['nuevo', 'contactado'], filtro: {},
+    pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'pb_vio_info' }] },
+  { id: 'pb_tras_llamada', nombre: 'Llamada registrada: gracias y brochure si no lo tiene', activa: true, trigger: 'llamada_hecha', filtro: {},
+    pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'pb_tras_llamada' }] },
+  { id: 'pb_no_vino', nombre: 'Visita no realizada: reagendar al día siguiente', activa: true, trigger: 'visita_no_realizada', dias: 1, filtro: {},
+    pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'pb_no_vino' }, { espera: 0, accion: 'tarea', tipo: 'llamar', txt: 'No vino a la visita: llamar y reagendar' }] },
+  { id: 'pb_inactivo14', nombre: 'Sin respuesta en 14 días: último intento', activa: true, trigger: 'inactividad', dias: 14, etapas: ['nuevo', 'contactado'], filtro: {},
+    pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'pb_ultimo' }] },
+  { id: 'pb_inactivo30', nombre: 'Sin respuesta en 30 días: pasa a frío', activa: true, trigger: 'inactividad', dias: 30, etapas: ['nuevo', 'contactado'], filtro: {},
+    pasos: [{ espera: 0, accion: 'frio' }] },
+];
+const A_COT_V1 = [{ espera: 3, accion: 'whatsapp', plantilla: 'wa_seg_cotizacion' }, { espera: 6, accion: 'tarea', tipo: 'llamar', txt: 'Llamar para cerrar la cotización' }];
+const A_COT_V2 = [{ espera: 2, accion: 'whatsapp', plantilla: 'wa_seg_cotizacion', si: 'sin_respuesta' }, { espera: 5, accion: 'whatsapp', plantilla: 'pb_cot_vista', si: 'cot_vista' }, { espera: 6, accion: 'tarea', tipo: 'llamar', txt: 'Llamar para cerrar la cotización' }];
 // Reglas anteriores que el manual reemplaza (se desactivan, no se borran).
 const PB_REEMPLAZA = ['a_nuevo', 'a_inactivo', 'a_visita', 'a_visito'];
 const AUTOS = [
@@ -95,9 +110,8 @@ const AUTOS = [
     pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'wa_recordatorio' }] },
   { id: 'a_visito', nombre: 'Después de la visita: cotizar', activa: true, trigger: 'etapa', etapa: 'visito', filtro: {}, detener: true,
     pasos: [{ espera: 0, accion: 'whatsapp', plantilla: 'wa_postvisita' }, { espera: 1, accion: 'tarea', tipo: 'cotizar', txt: 'Preparar y enviar cotización' }] },
-  { id: 'a_cot', nombre: 'Cotización sin respuesta en 3 días', activa: true, trigger: 'cotizacion_enviada', filtro: {}, detener: true,
-    pasos: [{ espera: 3, accion: 'whatsapp', plantilla: 'wa_seg_cotizacion' }, { espera: 6, accion: 'tarea', tipo: 'llamar', txt: 'Llamar para cerrar la cotización' }] },
-  { id: 'a_perdido', nombre: 'Perdido: reactivar a los 60 días', activa: false, trigger: 'etapa', etapa: 'perdido', filtro: {}, detener: true,
+  { id: 'a_cot', nombre: 'Cotización: seguimiento a los 2 días y a los 5 si la abrió', activa: true, trigger: 'cotizacion_enviada', filtro: {}, detener: true, pasos: A_COT_V2 },
+  { id: 'a_perdido', nombre: 'Perdido: reactivar a los 60 días', activa: true, trigger: 'etapa', etapa: 'perdido', filtro: {}, detener: true,
     pasos: [{ espera: 60, accion: 'whatsapp', plantilla: 'wa_reactivar' }] },
 ];
 async function initDb() {
@@ -132,6 +146,22 @@ function upgrade(d) {
     PB_AUTOS.forEach(r => { if (!c.automatizaciones.some(x => x.id === r.id)) c.automatizaciones.push(structuredClone(r)); });
     c.playbook_v = 1;
   }
+  if (c.playbook_v < 2) {
+    // Plantillas nuevas, y a las existentes les agrega la versión sin brochure (sin tocar el texto que hayan editado).
+    [...PLANTILLAS, ...PB_PLANTILLAS].forEach(p => {
+      const x = c.plantillas.find(y => y.id === p.id);
+      if (!x) c.plantillas.push(structuredClone(p));
+      else { if (p.sinBrochure && !x.sinBrochure) x.sinBrochure = p.sinBrochure; if (p.grupo && !x.grupo) x.grupo = p.grupo; }
+    });
+    PB_AUTOS_2.forEach(r => { if (!c.automatizaciones.some(x => x.id === r.id)) c.automatizaciones.push(structuredClone(r)); });
+    const cot = c.automatizaciones.find(r => r.id === 'a_cot');
+    if (cot && JSON.stringify(cot.pasos) === JSON.stringify(A_COT_V1)) { cot.pasos = structuredClone(A_COT_V2); cot.nombre = 'Cotización: seguimiento a los 2 días y a los 5 si la abrió'; }
+    // El «¿pudiste ver la información?» a los 2 días lo hace ahora pb_brochure_seg: se quita el «gracias» del mismo día.
+    const ct = c.automatizaciones.find(r => r.id === 'pb_contacto');
+    if (ct) { ct.pasos = ct.pasos.filter(p => !(p.plantilla === 'pb_gracias' && +p.espera === 2)); ct.nombre = ct.nombre.replace(' + cotización y gracias tras un día libre', ' y cotización'); }
+    const per = c.automatizaciones.find(r => r.id === 'a_perdido'); if (per) per.activa = true;
+    c.playbook_v = 2;
+  }
   c.campanas = c.campanas || [];
   c.asignacion = c.asignacion || { roles: ['vendedor'], ultimo: '' };
   c.autor = { nombre: PROYECTO.autor.nombre, lema: PROYECTO.autor.lema, ...(c.autor || {}) }; if (!c.autor.instagram) c.autor.instagram = PROYECTO.autor.instagram;
@@ -140,7 +170,7 @@ function upgrade(d) {
   return d;
 }
 export function fixLead(l) {
-  l.notas = l.notas || []; l.historial = l.historial || []; l.tareas = l.tareas || []; l.cola = l.cola || []; l.hechas = l.hechas || {};
+  l.notas = l.notas || []; l.historial = l.historial || []; l.tareas = l.tareas || []; l.cola = l.cola || []; l.hechas = l.hechas || {}; l.env = l.env || {};
   l.etapa = ETAPAS.includes(l.etapa) ? l.etapa : 'nuevo'; l.canal = l.canal || 'web'; l.etapa_t = l.etapa_t || { [l.etapa]: l.creado };
   if (l.responsable && !l.responsable_id) l.responsable_txt = l.responsable;
   return l;
