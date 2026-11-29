@@ -236,6 +236,11 @@ export async function buildPdf(l, datos) {
 export default async function handler(req, res) {
   try {
     const id = qp(req, 'id');
+    // Brochure oficial en PDF: se entrega el mismo archivo a todos (el link personal queda registrado en el log).
+    if (PROYECTO.brochurePdf && !qp(req, 'personal')) {
+      res.statusCode = 302; res.setHeader('Location', PROYECTO.brochurePdf); res.setHeader('Cache-Control', 'no-store');
+      console.log('BROCHURE', id ? 'crm ' + id : 'web', 'oficial'); return res.end();
+    }
     let l, db;
     if (id) { const r = await fromCrm(id, qp(req, 'k')); if (!r || !r.lead) { res.statusCode = 302; res.setHeader('Location', '/api/brochure'); return res.end(); } l = r.lead; db = r.db; }
     else l = fromQuery(req);
