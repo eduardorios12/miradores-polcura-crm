@@ -1,0 +1,15 @@
+{
+  "name": "miradores-polcura-crm",
+  "private": true,
+  "type": "module",
+  "description": "CRM de ventas de Miradores de Polcura (Vercel: dist/ estático + funciones en api/)",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@vercel/blob": "^2.9.0",
+    "pdf-lib": "^1.17.1"
+  }
+}

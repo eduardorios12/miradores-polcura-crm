@@ -1,0 +1,19 @@
+{
+  "buildCommand": "",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "crons": [
+    {
+      "path": "/api/hook?a=cron",
+      "schedule": "0 12 * * *"
+    }
+  ],
+  "functions": {
+    "api/brochure.js": {
+      "includeFiles": "api/_assets/**",
+      "memory": 1024,
+      "maxDuration": 20
+    }
+  }
+}
