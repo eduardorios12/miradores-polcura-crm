@@ -1,0 +1,71 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRM Polcura</title>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#143A2C">
+<link rel="icon" href="/img/general/favicon.png">
+<link rel="manifest" href="/crm.webmanifest">
+<link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png?v=p1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Polcura"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Belleza&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/landing/crm.css?v=p1">
+</head><body>
+<div id="login" class="login" hidden>
+  <form id="lf"><img src="/img/general/logo-white.png" alt="Miradores de Polcura"><h1>CRM de ventas</h1>
+    <input type="email" name="email" placeholder="Email" autocomplete="username" required>
+    <input type="password" name="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <button class="btn">Entrar</button><p class="lerr" id="lerr"></p></form>
+  <form id="sf" hidden><img src="/img/general/logo-white.png" alt="Miradores de Polcura"><h1>Primer ingreso</h1>
+    <p class="lnote">Crea la cuenta de administrador. Para confirmar que eres tú, escribe la clave del CRM anterior (la de Vercel, CRM_PASSWORD).</p>
+    <input type="password" name="master" placeholder="Clave del CRM anterior" required>
+    <input name="nombre" placeholder="Tu nombre" required>
+    <input type="email" name="email" placeholder="Tu email" required>
+    <input name="telefono" placeholder="Tu WhatsApp (opcional)">
+    <input type="password" name="password" placeholder="Nueva contraseña (mín. 8)" minlength="8" required>
+    <button class="btn">Crear y entrar</button><p class="lerr" id="serr"></p></form>
+  <div id="bye" class="bye" hidden></div>
+  <p class="autor login-autor" id="autorLogin"></p>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="side" id="side">
+    <img src="/img/general/logo-white.png" alt="Miradores de Polcura" class="slogo">
+    <nav id="nav"></nav>
+    <div class="me" id="meBox"></div>
+  </aside>
+  <div class="mainwrap">
+    <header class="top">
+      <button class="hamb" id="hamb" aria-label="Menú">☰</button>
+      <h1 id="vtitle">Inicio</h1>
+      <div class="gsearch"><input type="search" id="gq" placeholder="Buscar cliente, teléfono, email o cotización…" autocomplete="off"><div class="gres" id="gres"></div></div>
+      <button class="btn sm" id="nuevo">+ Lead</button>
+    </header>
+    <main id="main"></main>
+    <footer class="autor" id="autorFoot"></footer>
+  </div>
+</div>
+
+<aside id="drawer" class="drawer" aria-hidden="true"><div class="dr-in" id="dr"></div></aside>
+<div id="shade" class="shade"></div>
+<div id="toast" class="toast" role="status"></div>
+<dialog id="dlg"><div id="dlgIn"></div></dialog>
+<script src="/landing/crm.js?v=p1"></script>
+<script>
+// Web app: service worker, aviso sin conexión y ayuda para instalar en el iPhone.
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/crm-sw.js", { scope: "/crm" }).catch(() => {}));
+(() => {
+  const bar = document.createElement("div"); bar.className = "offline"; bar.textContent = "Sin conexión: los cambios no se guardan hasta que vuelva la señal"; bar.hidden = navigator.onLine; document.body.appendChild(bar);
+  addEventListener("online", () => bar.hidden = true); addEventListener("offline", () => bar.hidden = false);
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), app = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  let visto = false; try { visto = localStorage.getItem("crm_inst") === "1"; } catch (e) {}
+  if (ios && !app && !visto) addEventListener("load", () => setTimeout(() => {
+    if (document.getElementById("app").hidden) return;
+    const t = document.createElement("div"); t.className = "insta";
+    t.innerHTML = '<img src="/img/app/icon-192.png" alt=""><span>Instala el CRM en tu iPhone: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>. Más ayuda en el menú › <b>Instalar en tu celular</b>.</span><button type="button" aria-label="Cerrar">×</button>';
+    t.querySelector("button").onclick = () => { t.remove(); try { localStorage.setItem("crm_inst", "1"); } catch (e) {} };
+    document.body.appendChild(t);
+  }, 2500));
+})();
+</script>
+</body></html>

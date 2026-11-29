@@ -1,0 +1,45 @@
+<!--
+  Formulario de Miradores de Polcura para el sitio .cl (NO está en Vercel). Mismas 5 preguntas que el formulario de Meta.
+  Pegar donde vaya el formulario (en WordPress: bloque «HTML personalizado»).
+  Cambiar CRM_URL por la dirección del CRM en Vercel. En Vercel, CORS_ORIGINS debe incluir el dominio del sitio,
+  por ejemplo: https://www.miradoresdepolcura.cl,https://miradoresdepolcura.cl
+  Las opciones de cada pregunta (value) deben existir en LABEL de api/_proyecto.js para que sumen puntaje.
+-->
+<form id="crm-lead" class="crm-lead">
+  <input name="nombre" placeholder="Nombre y apellido" required>
+  <input name="telefono" placeholder="WhatsApp (+56 9 …)" inputmode="tel" required>
+  <input name="email" type="email" placeholder="Email" required>
+  <select name="conoce_sector"><option value="">¿Conoces el sector de Matanzas y Puertecillo?</option><option value="seguido">Sí, voy seguido</option><option value="visitado">Lo he visitado alguna vez</option><option value="no_conoce">No lo conozco, pero me interesa conocerlo</option></select>
+  <select name="uso"><option value="">¿Para qué usarías tu sitio de 5.000 m²?</option><option value="vivir">Vivir</option><option value="segunda_vivienda">Fines de semana y vacaciones</option><option value="inversion">Inversión o plusvalía</option></select>
+  <select name="plazo"><option value="">¿Cuándo te gustaría concretar la compra?</option><option value="0-3">En los próximos 3 meses</option><option value="3-6">Entre 3 y 6 meses</option><option value="6-12">Entre 6 y 12 meses</option><option value="explorando">Solo estoy mirando por ahora</option></select>
+  <select name="pago"><option value="">¿Cómo pensarías financiar tu compra?</option><option value="contado">Con recursos propios, contado</option><option value="credito_hipotecario">Pie y crédito hipotecario</option><option value="financiamiento_directo">Crédito directo (inmobiliaria)</option><option value="no_se">Aún no lo sé</option></select>
+  <select name="visita"><option value="">¿Cuándo te gustaría conocer el proyecto en terreno?</option><option value="este_fin_de_semana">Este fin de semana o el próximo</option><option value="este_mes">Durante el próximo mes</option><option value="whatsapp_primero">Primero quiero recibir información por WhatsApp</option></select>
+  <input name="empresa" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+  <label><input type="checkbox" name="acepta" required> Acepto que me contacten</label>
+  <button type="submit">Quiero que me contacten</button>
+  <p class="crm-lead-msg" role="status"></p>
+</form>
+<script>
+(function () {
+  var CRM_URL = 'https://miradores-polcura-crm.vercel.app'; // sin / al final (cámbiala si Vercel te dio otra)
+  var GRACIAS = '';                              // opcional: página de gracias del sitio, ej. '/gracias'
+  var f = document.getElementById('crm-lead'), msg = f.querySelector('.crm-lead-msg');
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = {}; new FormData(f).forEach(function (v, k) { d[k] = v; }); d.acepta = !!d.acepta; d.pagina = location.pathname;
+    var q = new URLSearchParams(location.search); d.origen = {};
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach(function (k) { if (q.get(k)) d.origen[k] = q.get(k); });
+    if (!d.origen.utm_source) d.origen.utm_source = document.referrer ? new URL(document.referrer).hostname : 'directo';
+    var b = f.querySelector('button'); b.disabled = true; msg.textContent = 'Enviando…';
+    fetch(CRM_URL + '/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) throw new Error(x.j && x.j.error === 'datos' ? 'Revisa tu nombre, WhatsApp (+56 9 y 8 dígitos) y email.' : 'No pudimos enviar. Intenta de nuevo.');
+        if (window.fbq) fbq('track', 'Lead'); if (window.gtag) gtag('event', 'generate_lead');
+        if (GRACIAS) location.href = GRACIAS; else { f.reset(); msg.textContent = '¡Listo! Te contactaremos muy pronto.'; }
+      })
+      .catch(function (err) { msg.textContent = err.message || 'No pudimos enviar. Intenta de nuevo.'; })
+      .then(function () { b.disabled = false; });
+  });
+})();
+</script>
