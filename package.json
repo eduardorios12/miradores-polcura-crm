@@ -4,7 +4,7 @@
   "type": "module",
   "description": "CRM de ventas de Miradores de Polcura (Vercel: dist/ estático + funciones en api/)",
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

@@ -128,7 +128,9 @@ export async function buildPdf(l, datos) {
   const entrada = (datos.sitios || []).filter(s => s.estado === 'disponible').reduce((m, s) => (!m || s.uf < m.uf ? s : m), null);
   const desdeUF = entrada ? entrada.uf : PROMO.uf;
   const doc = await PDFDocument.create(); doc.registerFontkit(fontkit);
-  const rd = f => fs.readFileSync(path.join(A, f));
+  // Copia en un Uint8Array propio: en Node 24+ readFileSync puede devolver un Buffer con desplazamiento
+  // dentro de un ArrayBuffer compartido, y pdf-lib lee el JPEG desde el inicio ("SOI not found in JPEG").
+  const rd = f => new Uint8Array(fs.readFileSync(path.join(A, f)));
   const F = { l3: await doc.embedFont(rd('lato-300.ttf'), { subset: true }), l4: await doc.embedFont(rd('lato-400.ttf'), { subset: true }), os: await doc.embedFont(rd('opensans-400.ttf'), { subset: true }) };
   const I = {}; for (const n of ['hero-costa', 'lugar-costa', 'lugar-acantilado', 'vida-atardecer', 'vida-surf', 'vida-kite', 'vida-casa', 'vida-familia', 'aereo-base', 'tex-mar']) I[n] = await doc.embedJpg(rd(n + '.jpg'));
   const logoW = await doc.embedPng(rd('logo-blanco.png'));
