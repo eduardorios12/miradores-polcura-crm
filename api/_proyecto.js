@@ -14,7 +14,8 @@ export const PROYECTO = {
   prefijoCot: 'MP',                     // prefijo del número de cotización (MP-2026-001)
   lugar: 'La Polcura, Navidad, Región de O\'Higgins',
   url: 'https://miradores-polcura-crm.vercel.app', // dirección del CRM en Vercel (PUBLIC_URL la reemplaza)
-  brochure: '/api/brochure',            // no hay PDF general: el link genérico es el brochure armado por el CRM
+  brochure: '/api/brochure',            // link del brochure (genérico o personal con ?id=&k=)
+  brochurePdf: '/brochure/Brochure-Miradores-de-Polcura.pdf', // brochure oficial: /api/brochure lo entrega a todos. Vacío = brochure armado por el CRM (?personal=1 lo fuerza)
   email: 'contacto@miradoresdepolcura.com', // POR CONFIRMAR (propuesto)
   whatsapp: '+56 9 7878 6861',          // el de la landing · POR CONFIRMAR que es el definitivo
   ejecutivo: 'Nicolás Mendoza',         // firma las cotizaciones

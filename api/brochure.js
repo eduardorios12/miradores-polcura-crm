@@ -128,7 +128,9 @@ export async function buildPdf(l, datos) {
   const entrada = (datos.sitios || []).filter(s => s.estado === 'disponible').reduce((m, s) => (!m || s.uf < m.uf ? s : m), null);
   const desdeUF = entrada ? entrada.uf : PROMO.uf;
   const doc = await PDFDocument.create(); doc.registerFontkit(fontkit);
-  const rd = f => fs.readFileSync(path.join(A, f));
+  // Copia en un Uint8Array propio: en Node 24+ readFileSync puede devolver un Buffer con desplazamiento
+  // dentro de un ArrayBuffer compartido, y pdf-lib lee el JPEG desde el inicio ("SOI not found in JPEG").
+  const rd = f => new Uint8Array(fs.readFileSync(path.join(A, f)));
   const F = { l3: await doc.embedFont(rd('lato-300.ttf'), { subset: true }), l4: await doc.embedFont(rd('lato-400.ttf'), { subset: true }), os: await doc.embedFont(rd('opensans-400.ttf'), { subset: true }) };
   const I = {}; for (const n of ['hero-costa', 'lugar-costa', 'lugar-acantilado', 'vida-atardecer', 'vida-surf', 'vida-kite', 'vida-casa', 'vida-familia', 'aereo-base', 'tex-mar']) I[n] = await doc.embedJpg(rd(n + '.jpg'));
   const logoW = await doc.embedPng(rd('logo-blanco.png'));
@@ -234,6 +236,11 @@ export async function buildPdf(l, datos) {
 export default async function handler(req, res) {
   try {
     const id = qp(req, 'id');
+    // Brochure oficial en PDF: se entrega el mismo archivo a todos (el link personal queda registrado en el log).
+    if (PROYECTO.brochurePdf && !qp(req, 'personal')) {
+      res.statusCode = 302; res.setHeader('Location', PROYECTO.brochurePdf); res.setHeader('Cache-Control', 'no-store');
+      console.log('BROCHURE', id ? 'crm ' + id : 'web', 'oficial'); return res.end();
+    }
     let l, db;
     if (id) { const r = await fromCrm(id, qp(req, 'k')); if (!r || !r.lead) { res.statusCode = 302; res.setHeader('Location', '/api/brochure'); return res.end(); } l = r.lead; db = r.db; }
     else l = fromQuery(req);

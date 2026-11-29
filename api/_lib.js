@@ -108,7 +108,7 @@ export async function sendWhatsAppText(tel, text) {
 export async function sendBrochure(l) {
   return sendWhatsAppTemplate(l.telefono, {
     template: process.env.WHATSAPP_TEMPLATE || PROYECTO.plantillaWhatsApp, params: [(l.nombre || '').split(' ')[0] || 'hola'],
-    doc: { link: process.env.BROCHURE_URL || brochureUrl(l), filename: `${PROYECTO.archivo}-${((l.nombre || '').split(' ')[0] || 'brochure').normalize('NFD').replace(/[^\w-]/g, '')}.pdf` },
+    doc: { link: process.env.BROCHURE_URL || (PROYECTO.brochurePdf ? BASE() + PROYECTO.brochurePdf : brochureUrl(l)), filename: `${PROYECTO.archivo}-${((l.nombre || '').split(' ')[0] || 'brochure').normalize('NFD').replace(/[^\w-]/g, '')}.pdf` },
   });
 }
 
