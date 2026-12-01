@@ -1,6 +1,6 @@
 // Service worker del CRM (web app). Siempre va primero a la red: los datos del CRM nunca se guardan en caché.
 // Solo guarda la pantalla del CRM para abrirla sin señal y mostrar el aviso de "sin conexión".
-const C = 'polcura-crm-p2', BASE = ['/crm', '/landing/crm.css?v=p1', '/landing/crm.js?v=p2', '/img/app/icon-192.png?v=p1', '/img/general/logo-white.png'];
+const C = 'polcura-crm-p3', BASE = ['/crm', '/landing/crm.css?v=p3', '/landing/crm.js?v=p3', '/img/app/icon-192.png?v=p1', '/img/general/logo-white.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(BASE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('polcura-crm-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

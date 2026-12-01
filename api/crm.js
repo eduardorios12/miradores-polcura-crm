@@ -4,6 +4,7 @@ import { load, tx, NOWRITE, ROLES, can, perms, canSee, canEdit, pubUser, hashPw,
 import { fire, tick, runFx, applyFxLog, TRIGGERS, ACCIONES, CONDICIONES, vars, render } from './_auto.js';
 import { priorities, pautaDia, consejo, aiOn, MODEL } from './_coach.js';
 import { PROYECTO, PANTALLA, CAL } from './_proyecto.js';
+import { upsert as mktUpsert, borrar as mktBorrar, pull as mktPull, applyPull as mktApply, realtimeGA4, CONECTORES, TIPOS as MKT_TIPOS } from './_marketing.js';
 
 const LEAD_CAMPOS = ['visita_fecha', 'visita_hora', 'sitio', 'valor', 'motivo_perdida', 'nombre', 'telefono', 'email', 'rut', 'canal', 'campana', 'comuna', ...CAL];
 const ETQ = { visita_fecha: 'Fecha de visita', visita_hora: 'Hora de visita', sitio: 'Sitio de interés', valor: 'Valor', motivo_perdida: 'Motivo de pérdida', nombre: 'Nombre', telefono: 'Teléfono', email: 'Email', rut: 'RUT', canal: 'Canal', campana: 'Campaña', comuna: 'Comuna' };
@@ -77,6 +78,11 @@ export default async function handler(req, res) {
       res.setHeader('Content-Disposition', `attachment; filename="leads-${PROYECTO.corto.toLowerCase()}-${today()}.csv"`);
       res.setHeader('Cache-Control', 'no-store');
       return res.end('﻿' + cols.join(';') + '\n' + rows.join('\n'));
+    }
+    if (a === 'mkt_realtime') {
+      if (!can(me, 'reportes')) deny();
+      try { return json(res, 200, { ok: true, ...(await realtimeGA4()) }); }
+      catch (e) { console.error('GA4RT', e.message); return json(res, 200, { ok: false, error: String(e.message).slice(0, 200) }); }
     }
     if (req.method !== 'POST') return json(res, 405, { ok: false });
     const d = await body(req);
@@ -276,6 +282,26 @@ export default async function handler(req, res) {
       return json(res, 200, { ok: true, ...r });
     }
 
+    // ---------- análisis de marketing ----------
+    if (a === 'mkt_import') {
+      if (!can(me, 'campanas')) deny();
+      if (!MKT_TIPOS[d.tipo]) return json(res, 400, { ok: false, error: 'Tipo de dato no válido' });
+      const r = await tx(db => ({ ...mktUpsert(db, d.tipo, d.rows, d.fuente === 'csv' ? 'csv' : 'manual', !!d.reemplazar), marketing: db.marketing }));
+      return json(res, 200, { ok: true, ...r });
+    }
+    if (a === 'mkt_delete') {
+      if (!can(me, 'campanas')) deny();
+      const r = await tx(db => ({ n: mktBorrar(db, d.tipo, d.keys, d.todo === true), marketing: db.marketing }));
+      return json(res, 200, { ok: true, ...r });
+    }
+    if (a === 'mkt_sync') {
+      if (!can(me, 'campanas')) deny();
+      const p = await mktPull();
+      if (!p.length) return json(res, 200, { ok: false, error: 'No hay conectores configurados todavía' });
+      const r = await tx(db => ({ res: mktApply(db, p), marketing: db.marketing }));
+      return json(res, 200, { ok: true, ...r });
+    }
+
     // ---------- asistente de ventas (Claude) ----------
     if (a === 'coach_pauta') {
       const eq = !!d.equipo && can(me, 'ver_todo');
@@ -376,5 +402,6 @@ function bootData(db, me) {
     config: db.config, leads, quotes: db.quotes.filter(q => ids.has(q.lead_id)), integraciones: { ...INTEG(), ia: aiOn() }, ultimo_tick: db.meta.ultimo_tick, migrados: db.meta.migrados,
     prioridad: priorities(db, leads), pauta: (db.coach || {})[me.id] || null, modelo: MODEL,
     brk: Object.fromEntries(leads.map(l => [l.id, brochureKey(l.id)])), // link al brochure personal de cada lead
+    marketing: can(me, 'reportes') ? { ...db.marketing, conectores: CONECTORES() } : null,
   };
 }

@@ -194,3 +194,10 @@ blockquote.msg .cp{position:absolute;top:6px;right:6px;background:#fff;border:1p
 .login h1,.top h1,.card h3,.drawer h2,dialog h2{font-family:Belleza,Montserrat,sans-serif;letter-spacing:.02em}
 .ufhoy{font-size:12px;color:var(--txt2);margin:0 0 10px}
 .sim .simt td:nth-child(n+2){text-align:right;white-space:nowrap}.sim .simt tr.dest td{background:#e8f0f7}.sim form{margin-bottom:12px}
+
+/* análisis de marketing */
+.mnote{border-left:3px solid var(--tierra);margin-bottom:16px}.mnote p{margin:0;font-size:13px;color:var(--txt2)}
+.fcost{font-size:11px;color:var(--mut);margin:-4px 0 2px 140px}.tbl tr.tot td{background:#fafaf8;font-weight:500}
+.tag.ok{background:#e1f2e8;color:#2c7a52}.rt{border-top:3px solid var(--c5);margin-bottom:16px}.rt h3 small{font-size:11px;color:var(--mut);text-transform:none;letter-spacing:0}.rt h4,.mguia h4{font:500 12px Montserrat,sans-serif;margin:8px 0 4px;color:var(--c8)}
+.mguia{margin-top:12px;font-size:13px}.mguia summary{cursor:pointer;color:var(--c5)}.mguia ol{padding-left:18px;margin:4px 0 10px}.mguia li{margin:3px 0}
+@media (max-width:700px){.fcost{margin-left:0}}

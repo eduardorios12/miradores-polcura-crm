@@ -67,3 +67,43 @@ Los UTM (`utm_source`, `utm_campaign`, `utm_content`…), `gclid` y `fbclid` se 
 - Cuándo visitar: este fin de semana 10 · próxima semana 8 · este mes 5 · videollamada 3
 
 Caliente ≥ 70 · Tibio 45–69 · Frío < 45. Se ajusta en `api/_lib.js` (`PTS`).
+
+## Análisis de marketing (pestaña del CRM)
+
+La pestaña **Análisis de marketing** (roles con permiso de reportes) junta tres cosas:
+
+- **CRM**: embudo lead → contactado → visita agendada → visitó → reserva → vendido, calidad de los leads (cómo pagarían, cuándo comprarían) y leads por anuncio/conjunto/campaña de Meta (usa `utm_content` = nombre del anuncio y `utm_term` = conjunto). Funciona siempre, sin configurar nada.
+- **Anuncios (Meta / Google Ads)**: gasto, impresiones, alcance, clics, leads según la plataforma → CTR, CPC, costo por lead, por visita y por reserva.
+- **Sitio web (GA4)** y **Comportamiento (Clarity)**.
+
+Los datos se guardan en `db.marketing` (`api/_marketing.js`). Cargar dos veces el mismo día y anuncio reemplaza la fila; si una fila es un total de varios días (`fecha` → `fecha_fin`) se prorratea al filtrar por período.
+
+### Formas de cargar datos
+
+1. **CSV o a mano**, desde Análisis de marketing › Datos y conexiones. Reconoce las columnas de la exportación del Administrador de anuncios de Meta (español o inglés), de GA4 (Adquisición de tráfico) y una plantilla descargable.
+2. **Desde otra máquina** (Adspirer, Make, Zapier, Apps Script): `POST /api/hook?a=mkt` con cabecera `x-api-key: INGEST_KEY` y cuerpo
+   `{"tipo":"ads"|"web"|"clarity","fuente":"adspirer","reemplazar":true,"rows":[{"fecha":"2026-11-30","anuncio":"Rincón escondido","gasto":15000,"impresiones":12000,"clics_enlace":180,"leads":6}]}`.
+3. **Conectores directos** (se descargan solos cada día a las 9:00 con el cron, y con el botón «Actualizar ahora»). Se activan al agregar las variables en Vercel:
+
+| Conector | Variables | Qué trae |
+|---|---|---|
+| Meta Marketing API | `META_ADS_TOKEN`, `META_AD_ACCOUNT_ID` | Insights por anuncio y por día, últimos 30 días |
+| GA4 Data API | `GA4_PROPERTY_ID` (= 565820563), `GA4_SA_JSON` | Sesiones, usuarios, eventos clave por fuente/medio/campaña y día, últimos 30 días. **Tiempo real** (usuarios activos en los últimos 30 min, páginas, dispositivos, eventos) en la pestaña Sitio web, se refresca cada minuto |
+| Clarity Data Export | `CLARITY_TOKEN` | Sesiones, scroll, tiempo activo, % clics de rabia / muertos / vuelta rápida del último día |
+
+### Pasos para crear las credenciales
+
+**GA4 (con tiempo real)**
+1. En console.cloud.google.com crea o elige un proyecto y activa la **Google Analytics Data API**.
+2. IAM y administración › Cuentas de servicio › crear cuenta › Claves › Agregar clave › **JSON** (se descarga un .json).
+3. Google Analytics › Administrar › Gestión de acceso a la propiedad › agrega el email de la cuenta de servicio (`…@….iam.gserviceaccount.com`) con rol **Lector**.
+4. Vercel › proyecto miradores-polcura-crm › Settings › Environment Variables: `GA4_PROPERTY_ID` = `565820563` y `GA4_SA_JSON` = el contenido completo del .json. Volver a publicar.
+
+**Meta Ads**
+1. business.facebook.com › Configuración del negocio › Usuarios › **Usuarios del sistema** › agregar (rol administrador) y asignarle la cuenta publicitaria.
+2. **Generar token** con la app de la inmobiliaria y los permisos `ads_read` y `read_insights` (sin vencimiento).
+3. Vercel: `META_ADS_TOKEN` = el token, `META_AD_ACCOUNT_ID` = número de la cuenta publicitaria (act_XXXX).
+
+**Clarity**
+1. clarity.microsoft.com › proyecto del sitio › Settings › **Data Export** › Generate new API token.
+2. Vercel: `CLARITY_TOKEN` = el token. (La API de Clarity entrega solo el último día y 10 consultas diarias: el CRM consulta una vez al día.)

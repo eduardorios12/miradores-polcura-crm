@@ -3,12 +3,14 @@
 //   cot   · cotización pública para el cliente (?id=&k=)
 //   meta  · webhook de formularios de Meta Lead Ads (Facebook / Instagram)
 //   wa    · webhook de WhatsApp Business (mensajes entrantes)
+//   mkt   · métricas de marketing desde otra máquina (Adspirer, Make, Zapier, Apps Script) con x-api-key = INGEST_KEY
 import crypto from 'node:crypto';
 import { json, rawBody, qp, clean, normTel, today, chatLead, ufHoy, aplicarUf } from './_lib.js';
 import { mapearRespuestas, PROYECTO } from './_proyecto.js';
 import { load, tx, backup, upsertLead, hist, fixLead } from './_db.js';
 import { tick, fire, runFx, applyFxLog } from './_auto.js';
 import { digest } from './_coach.js';
+import { upsert as mktUpsert, pull as mktPull, applyPull as mktApply, TIPOS as MKT_TIPOS, FUENTES as MKT_FUENTES } from './_marketing.js';
 
 const okSig = (raw, sig) => {
   const sec = process.env.META_APP_SECRET; if (!sec) return true; // sin secreto configurado no se verifica
@@ -30,9 +32,23 @@ export default async function handler(req, res) {
       let fx = []; const uf = await ufHoy();
       const r = await tx(db => { aplicarUf(db, uf); const t = tick(db); fx = t.fx; if (db.meta.resumen_diario !== today()) { db.meta.resumen_diario = today(); fx = fx.concat(digest(db)); } return { cambios: t.cambios }; });
       const logs = await runFx(fx); if (logs.length) await tx(db => { applyFxLog(db, logs); return true; });
+      // Métricas de marketing de los conectores que estén configurados (Meta Ads, GA4, Clarity).
+      const mp = await mktPull().catch(e => { console.error('MKT', e.message); return []; });
+      const mkt = mp.length ? await tx(db => mktApply(db, mp)).catch(e => ({ error: e.message })) : 'sin conectores';
       const b = await backup().catch(e => 'error ' + e.message);
-      console.log('CRON', JSON.stringify(r), 'envios', fx.length, 'respaldo', b);
-      return json(res, 200, { ok: true, ...r, envios: fx.length, respaldo: b });
+      console.log('CRON', JSON.stringify(r), 'envios', fx.length, 'respaldo', b, 'marketing', JSON.stringify(mkt));
+      return json(res, 200, { ok: true, ...r, envios: fx.length, respaldo: b, marketing: mkt });
+    }
+
+    if (a === 'mkt') {
+      if (req.method !== 'POST') return json(res, 405, { ok: false });
+      const want = process.env.INGEST_KEY || '', got = String(req.headers['x-api-key'] || '');
+      if (!want || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) return json(res, 401, { ok: false });
+      const d = JSON.parse(await rawBody(req) || '{}');
+      if (!MKT_TIPOS[d.tipo]) return json(res, 400, { ok: false, error: 'tipo debe ser ads, web o clarity' });
+      const fuente = MKT_FUENTES.includes(d.fuente) ? d.fuente : 'externo';
+      const r = await tx(db => { const out = mktUpsert(db, d.tipo, d.rows, fuente, !!d.reemplazar); db.marketing.sync[fuente] = { t: new Date().toISOString(), ok: true, filas: out.cargadas }; return out; });
+      return json(res, 200, { ok: true, ...r });
     }
 
     if (a === 'cot') {
