@@ -30,7 +30,7 @@
   const ICON = {
     inicio: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', pipeline: 'M3 4h5v16H3zM10 4h5v10h-5zM17 4h4v6h-4z', contactos: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0z',
     tareas: 'M4 5h16v2H4zm0 6h10v2H4zm0 6h7v2H4zm13-4l2 2 4-4 1.4 1.4L19 17.8l-3.4-3.4z', agenda: 'M5 4h2V2h2v2h6V2h2v2h2a1 1 0 011 1v15a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zm0 6v10h14V10z',
-    cotizaciones: 'M6 2h9l5 5v15H6zm8 1.5V8h4.5M9 12h8v1.6H9zm0 4h8v1.6H9z', simulador: 'M6 2h12a1 1 0 011 1v18a1 1 0 01-1 1H6a1 1 0 01-1-1V3a1 1 0 011-1zm1 2v5h10V4zm0 7v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v6h2v-6zm-8 4v2h2v-2zm4 0v2h2v-2z', reportes: 'M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z',
+    cotizaciones: 'M6 2h9l5 5v15H6zm8 1.5V8h4.5M9 12h8v1.6H9zm0 4h8v1.6H9z', simulador: 'M6 2h12a1 1 0 011 1v18a1 1 0 01-1 1H6a1 1 0 01-1-1V3a1 1 0 011-1zm1 2v5h10V4zm0 7v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v6h2v-6zm-8 4v2h2v-2zm4 0v2h2v-2z', reportes: 'M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z', marketing: 'M3 17l5-5 4 4 7-8 2 2-9 10-4-4-3.6 3.6zM3 21h18v-2H3z',
     automatizaciones: 'M13 2L4 14h7l-1 8 9-12h-7z', asistente: 'M12 2l2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2zM19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1z', config: 'M12 8a4 4 0 100 8 4 4 0 000-8zm8.9 5.4l-2-.3a7 7 0 01-.7 1.6l1.2 1.7-1.6 1.6-1.7-1.2a7 7 0 01-1.6.7l-.3 2h-2.4l-.3-2a7 7 0 01-1.6-.7l-1.7 1.2-1.6-1.6 1.2-1.7a7 7 0 01-.7-1.6l-2-.3v-2.4l2-.3a7 7 0 01.7-1.6L5.6 7.1l1.6-1.6 1.7 1.2a7 7 0 011.6-.7l.3-2h2.4l.3 2a7 7 0 011.6.7l1.7-1.2 1.6 1.6-1.2 1.7a7 7 0 01.7 1.6l2 .3z',
   };
   const ico = k => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICON[k] + '"/></svg>';
@@ -100,7 +100,7 @@
   // ---------- navegación ----------
   const VIEWS = [
     ['inicio', 'Inicio'], ['asistente', 'Asistente'], ['pipeline', 'Pipeline'], ['contactos', 'Contactos'], ['tareas', 'Tareas'], ['agenda', 'Agenda'], ['cotizaciones', 'Cotizaciones'], ['simulador', 'Simulador'],
-    ['reportes', 'Reportes'], ['automatizaciones', 'Automatización', () => can('automatizaciones') || can('plantillas')], ['config', 'Configuración'],
+    ['reportes', 'Reportes'], ['marketing', 'Análisis de marketing', () => can('reportes')], ['automatizaciones', 'Automatización', () => can('automatizaciones') || can('plantillas')], ['config', 'Configuración'],
   ];
   function buildNav() {
     const t = today(), mine = S.leads.reduce((n, l) => n + openT(l).filter(x => x.asignado === S.me.id && (x.fecha <= t || x.atrasos)).length, 0);
@@ -144,7 +144,7 @@
     if (!S) return;
     $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view));
     $('#vtitle').textContent = (VIEWS.find(v => v[0] === view) || [, ''])[1];
-    const fn = { inicio, asistente, pipeline, contactos, tareas, agenda, cotizaciones, simulador, reportes, automatizaciones, config }[view] || inicio;
+    const fn = { inicio, asistente, pipeline, contactos, tareas, agenda, cotizaciones, simulador, reportes, marketing, automatizaciones, config }[view] || inicio;
     fn($('#main'));
   }
 
@@ -580,6 +580,289 @@
     let svg = '<svg viewBox="0 0 ' + W + ' ' + (H + 30) + '" class="chart" role="img" aria-label="Leads por semana">';
     data.forEach((d, i) => { let y = H; chs.forEach((c, j) => { const h = d[c] / max * (H - 26); if (h) { y -= h; svg += '<rect x="' + (i * bw + 8) + '" y="' + y + '" width="' + (bw - 16) + '" height="' + h + '" fill="' + COLORS[j % COLORS.length] + '"><title>' + S.canales[c] + ': ' + d[c] + '</title></rect>'; } }); const tot = chs.reduce((s, c) => s + d[c], 0); if (tot) svg += '<text x="' + (i * bw + bw / 2) + '" y="' + (y - 4) + '" text-anchor="middle" class="cv">' + tot + '</text>'; svg += '<text x="' + (i * bw + bw / 2) + '" y="' + (H + 18) + '" text-anchor="middle" class="cl">' + d.a.getDate() + '/' + (d.a.getMonth() + 1) + '</text>'; });
     return svg + '</svg><div class="legend">' + chs.map((c, j) => '<span><i style="background:' + COLORS[j % COLORS.length] + '"></i>' + S.canales[c] + '</span>').join('') + '</div>';
+  }
+
+  // ---------- análisis de marketing ----------
+  // Junta lo que cuesta atraer a cada lead (Meta / Google Ads), lo que pasa en el sitio (GA4, Clarity) y lo que pasa después
+  // en el CRM (contacto, visita, reserva, venta). Los datos de anuncios y web se cargan a mano, por CSV o llegan solos
+  // desde los conectores (ver api/_marketing.js). Lo del CRM sale siempre de los leads.
+  const MK = () => Object.assign({ ads: [], web: [], clarity: [], sync: {}, conectores: {} }, S.marketing || {});
+  const normTx = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  const ddiff = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5) + 1;
+  const reachedE = (l, e) => !!(l.etapa_t && l.etapa_t[e]) || S.etapas.indexOf(l.etapa) >= S.etapas.indexOf(e) && l.etapa !== 'perdido';
+  const ldia = l => l.creado ? dkey(new Date(l.creado)) : '';
+  const META_CH = ['meta', 'instagram'];
+  const MDIM = {
+    anuncio: { n: 'Anuncio', row: r => r.anuncio, lead: l => (l.origen && l.origen.utm_content) || '' },
+    conjunto: { n: 'Conjunto', row: r => r.conjunto, lead: l => (l.origen && l.origen.utm_term) || '' },
+    campana: { n: 'Campaña', row: r => r.campana, lead: l => campOf(l) },
+  };
+  const MF = {
+    ads: [['fecha', 'Fecha (día)'], ['fecha_fin', 'Hasta (si es un total de varios días)'], ['plataforma', 'Plataforma'], ['campana', 'Campaña'], ['conjunto', 'Conjunto de anuncios'], ['anuncio', 'Anuncio'], ['gasto', 'Gasto ($)'], ['impresiones', 'Impresiones'], ['alcance', 'Alcance'], ['clics', 'Clics (todos)'], ['clics_enlace', 'Clics en el enlace'], ['leads', 'Leads según la plataforma']],
+    web: [['fecha', 'Fecha'], ['fuente', 'Fuente (o fuente / medio)'], ['medio', 'Medio'], ['campana', 'Campaña'], ['sesiones', 'Sesiones'], ['usuarios', 'Usuarios'], ['nuevos', 'Usuarios nuevos'], ['sesiones_interaccion', 'Sesiones con interacción'], ['conversiones', 'Conversiones / eventos clave'], ['vistas', 'Vistas de página']],
+    clarity: [['fecha', 'Fecha'], ['dispositivo', 'Dispositivo'], ['sesiones', 'Sesiones'], ['usuarios', 'Usuarios'], ['paginas_sesion', 'Páginas por sesión'], ['scroll_prom', 'Scroll promedio (%)'], ['tiempo_activo', 'Tiempo activo (seg)'], ['rabia_pct', '% sesiones con clics de rabia'], ['muertos_pct', '% sesiones con clics muertos'], ['quickback_pct', '% sesiones con vuelta rápida']],
+  };
+  // Encabezados típicos de las exportaciones de Meta (español e inglés), GA4 y Clarity, en orden de preferencia.
+  const MGUESS = {
+    fecha: [/^d[ií]a$/i, /^day$/i, /^fecha$/i, /^date$/i, /inicio del informe/i, /reporting starts/i],
+    fecha_fin: [/fin del informe/i, /reporting ends/i, /^hasta$/i, /^fecha fin/i],
+    plataforma: [/^plataforma$/i, /^platform$/i],
+    campana: [/nombre de la campa/i, /^campaign name$/i, /^campa[nñ]a$/i, /campaign$/i],
+    conjunto: [/conjunto de anuncios/i, /^ad set name$/i, /^conjunto$/i],
+    anuncio: [/nombre del anuncio/i, /^ad name$/i, /^anuncio$/i],
+    gasto: [/importe gastado/i, /amount spent/i, /^gasto/i, /^inversi[oó]n/i, /^cost(o)?$/i],
+    impresiones: [/^impresiones$/i, /^impressions$/i],
+    alcance: [/^alcance$/i, /^reach$/i],
+    clics: [/^clics \(todos\)$/i, /^clicks \(all\)$/i, /^clics$/i, /^clicks$/i],
+    clics_enlace: [/clics en el enlace/i, /link clicks/i],
+    leads: [/^leads/i, /clientes potenciales/i, /^resultados$/i, /^results$/i],
+    fuente: [/fuente.*medio/i, /source.*medium/i, /fuente/i, /source/i],
+    medio: [/^medio/i, /^medium/i, /sesi[oó]n.*medio$/i],
+    sesiones: [/^sesiones$/i, /^sessions$/i, /^sesiones totales/i],
+    usuarios: [/^usuarios totales/i, /^total users$/i, /^usuarios$/i, /^users$/i],
+    nuevos: [/usuarios nuevos/i, /new users/i],
+    sesiones_interaccion: [/sesiones con interacci/i, /engaged sessions/i],
+    conversiones: [/eventos clave/i, /key events/i, /conversiones/i, /conversions/i],
+    vistas: [/^vistas/i, /^views/i],
+    dispositivo: [/dispositivo/i, /device/i],
+    paginas_sesion: [/p[aá]ginas por sesi/i, /pages per session/i],
+    scroll_prom: [/scroll/i, /desplazamiento/i],
+    tiempo_activo: [/tiempo activo/i, /active time/i, /tiempo de interacci/i, /engagement time/i],
+    rabia_pct: [/rabia/i, /rage/i],
+    muertos_pct: [/muertos/i, /dead/i],
+    quickback_pct: [/quick ?back/i, /vuelta r[aá]pida/i, /retroceso/i],
+  };
+  function mkPer() {
+    const p = F.mper || '30', t = today();
+    if (p === 'todo') return { a: '2000-01-01', b: t, p };
+    if (p === 'mes') return { a: t.slice(0, 8) + '01', b: t, p };
+    return { a: addD(t, 1 - (+p)), b: t, p };
+  }
+  // Parte de una fila que cae dentro del período (si la fila es un total de varios días, se prorratea por días).
+  const mFrac = (r, P) => { const fin = r.fecha_fin || r.fecha, a = r.fecha > P.a ? r.fecha : P.a, b = fin < P.b ? fin : P.b; return a > b ? 0 : ddiff(a, b) / ddiff(r.fecha, fin); };
+  const mSum = (rows, P, keys) => { const o = {}; keys.forEach(k => { o[k] = 0; }); rows.forEach(r => { const f = mFrac(r, P); if (f) keys.forEach(k => { o[k] += (+r[k] || 0) * f; }); }); return o; };
+  const ADK = ['gasto', 'impresiones', 'alcance', 'clics', 'clics_enlace', 'leads'];
+  function lMet(a) {
+    return {
+      n: a.length, cal: a.filter(l => l.temperatura === 'caliente').length,
+      cont: a.filter(l => l.primer_contacto || reachedE(l, 'contactado')).length, ag: a.filter(l => reachedE(l, 'visita_agendada')).length,
+      vis: a.filter(l => reachedE(l, 'visito')).length, res: a.filter(l => reachedE(l, 'reserva')).length, ven: a.filter(l => l.etapa === 'vendido').length,
+      top: a.filter(l => l.pago === 'contado' && ['0-3', '3-6'].indexOf(l.plazo) > -1).length,
+    };
+  }
+  const cpx = (sp, n) => sp && n ? fCLP(sp / n) : '—';
+  const kpiH = arr => '<div class="kpis">' + arr.map(x => '<div class="kpi"><b>' + x[1] + '</b><span>' + x[0] + '</span>' + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</div>').join('') + '</div>';
+  function funH(steps) {
+    const max = Math.max(1, steps[0][1]);
+    return '<div class="funnel">' + steps.map((s, i) => '<div class="frow"><span>' + s[0] + '</span><div class="ftrack"><i style="width:' + Math.max(s[1] ? 1.5 : 0, s[1] / max * 100) + '%"></i></div><b>' + nf(s[1]) + '</b><small>' + (i && steps[i - 1][1] ? pct(s[1], steps[i - 1][1]) : '') + '</small></div>' + (s[2] ? '<div class="fcost">' + s[2] + '</div>' : '')).join('') + '</div>';
+  }
+  // Barras (inversión) + puntos y línea (leads) por día o por semana.
+  function mkChart(P, ads, L) {
+    const span = ddiff(P.a, P.b), sem = span > 92, out = [];
+    let a0 = P.a; if (P.p === 'todo') { const f = [ads.map(r => r.fecha).sort()[0], L.map(ldia).sort()[0]].filter(Boolean).sort()[0]; a0 = f || addD(P.b, -29); }
+    if (sem) { const d = new Date(a0 + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); a0 = dkey(d); }
+    for (let x = a0; x <= P.b; x = addD(x, sem ? 7 : 1)) { const b = sem ? addD(x, 6) : x, Q = { a: x, b }; out.push({ x, sp: mSum(ads, Q, ['gasto']).gasto, n: L.filter(l => { const d = ldia(l); return d >= x && d <= b; }).length }); }
+    if (out.length > 120) out.splice(0, out.length - 120);
+    const W = 720, H = 190, bw = W / Math.max(1, out.length), ms = Math.max(1, ...out.map(o => o.sp)), mn = Math.max(1, ...out.map(o => o.n));
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + (H + 30) + '" class="chart" role="img" aria-label="Inversión y leads ' + (sem ? 'por semana' : 'por día') + '">';
+    const step = Math.ceil(out.length / 12);
+    out.forEach((o, i) => {
+      const h = o.sp / ms * (H - 30); if (h) svg += '<rect x="' + (i * bw + bw * .15) + '" y="' + (H - h) + '" width="' + (bw * .7) + '" height="' + h + '" fill="#7EC8F3"><title>' + fdate(o.x) + ': ' + fCLP(o.sp) + '</title></rect>';
+      if (i % step === 0) svg += '<text x="' + (i * bw + bw / 2) + '" y="' + (H + 18) + '" text-anchor="middle" class="cl">' + (+o.x.slice(8)) + '/' + (+o.x.slice(5, 7)) + '</text>';
+    });
+    const pts = out.map((o, i) => [(i * bw + bw / 2), H - o.n / mn * (H - 30)]);
+    svg += '<polyline fill="none" stroke="#B8875A" stroke-width="2" points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '"/>';
+    out.forEach((o, i) => { if (o.n) svg += '<circle cx="' + pts[i][0].toFixed(1) + '" cy="' + pts[i][1].toFixed(1) + '" r="3.5" fill="#B8875A"><title>' + fdate(o.x) + ': ' + o.n + ' leads</title></circle>' + (out.length <= 45 ? '<text x="' + pts[i][0].toFixed(1) + '" y="' + (pts[i][1] - 7).toFixed(1) + '" text-anchor="middle" class="cv">' + o.n + '</text>' : ''); });
+    return svg + '</svg><div class="legend"><span><i style="background:#7EC8F3"></i>Inversión en anuncios</span><span><i style="background:#B8875A"></i>Leads que entraron al CRM</span><span>' + (sem ? 'Por semana' : 'Por día') + '</span></div>';
+  }
+
+  function marketing(m) {
+    const D = MK(), P = mkPer(), tab = F.mtab || 'resumen';
+    const tabs = [['resumen', 'Resumen'], ['anuncios', 'Anuncios'], ['web', 'Sitio web'], ['comportamiento', 'Comportamiento'], ['datos', 'Datos y conexiones']];
+    let h = '<div class="tools">' + seg('mtab', tabs, tab) + '<span class="grow"></span>' + (tab === 'datos' ? '' : seg('mper', [['7', '7 días'], ['30', '30 días'], ['90', '90 días'], ['mes', 'Este mes'], ['todo', 'Todo']], P.p)) + '</div>';
+    const ads = D.ads.filter(r => mFrac(r, P) > 0), web = D.web.filter(r => mFrac(r, P) > 0), cla = D.clarity.filter(r => mFrac(r, P) > 0);
+    const L = S.leads.filter(l => { const d = ldia(l); return d >= P.a && d <= P.b; });
+    const A = mSum(ads, P, ADK), sp = A.gasto, Lp = L.filter(l => META_CH.indexOf(l.canal) > -1), M = lMet(L), Mp = lMet(Lp);
+    const sinAds = !D.ads.length;
+    const aviso = t => '<div class="card mnote"><p>' + t + '</p></div>';
+    const irDatos = '<a href="#" data-mgo="datos">Datos y conexiones</a>';
+
+    if (tab === 'resumen') {
+      const Wb = mSum(web, P, ['sesiones', 'conversiones']);
+      if (sinAds) h += aviso('Todavía no hay datos de gasto de anuncios: el embudo del CRM ya funciona, y el costo por lead, por visita y por reserva aparece apenas cargues el CSV de Meta en ' + irDatos + '.');
+      h += kpiH([
+        ['Inversión', sp ? fCLP(sp) : '—', ads.length ? 'Anuncios del período' : 'Sin datos de gasto'],
+        ['Leads en el CRM', M.n, Lp.length + ' de Meta'],
+        ['Costo por lead', cpx(sp, Lp.length || M.n), sp ? 'Meta: ' + cpx(sp, Lp.length) : ''],
+        ['Contactados', pct(M.cont, M.n), M.cont + ' leads'],
+        ['Visitas', M.vis, sp ? 'Costo: ' + cpx(sp, Mp.vis) : M.ag + ' agendadas'],
+        ['Reservas', M.res, sp ? 'Costo: ' + cpx(sp, Mp.res) : M.ven + ' ventas'],
+        ['Contado y ≤ 6 meses', M.top, pct(M.top, M.n) + ' de los leads'],
+      ].concat(web.length ? [['Sesiones web', nf(Wb.sesiones), nf(Wb.conversiones) + ' conversiones']] : []));
+      const fa = [['Impresiones', Math.round(A.impresiones)], ['Clics en el enlace', Math.round(A.clics_enlace || A.clics), A.impresiones ? 'CTR ' + nf((A.clics_enlace || A.clics) / A.impresiones * 100, 2) + '% · CPC ' + cpx(sp, A.clics_enlace || A.clics) : ''], ['Leads (según Meta)', Math.round(A.leads), sp && A.leads ? 'Costo por lead en Meta: ' + cpx(sp, A.leads) : ''], ['Leads de Meta en el CRM', Lp.length, A.leads ? pct(Lp.length, Math.round(A.leads)) + ' de los que reporta Meta llegaron al CRM' : '']];
+      const fc = [['Leads', M.n], ['Contactados', M.cont], ['Visita agendada', M.ag], ['Visitó', M.vis], ['Reserva', M.res], ['Vendido', M.ven]];
+      h += '<div class="grid2"><div class="card"><h3>Embudo de anuncios (Meta)</h3>' + (ads.length ? funH(fa) : '<p class="empty">Sin datos de anuncios en el período. Cárgalos en ' + irDatos + '.</p>') + '</div>' +
+        '<div class="card"><h3>Embudo de ventas (CRM)</h3>' + funH(fc) + '<p class="hint">Cuenta los leads que entraron en el período y llegaron al menos a cada etapa; el % es contra la etapa anterior.</p></div></div>';
+      h += '<div class="card" style="margin-top:16px"><h3>Inversión y leads en el tiempo</h3>' + mkChart(P, ads, L) + '</div>';
+      // calidad de los leads
+      const dist = (k, arr) => { const g = {}; arr.forEach(l => { const v = l[k] || ''; g[v] = (g[v] || 0) + 1; }); return Object.keys(g).sort((a, b) => g[b] - g[a]).map(v => '<li><span>' + esc(v ? lb(k, v) : 'Sin dato') + '</span><small>' + g[v] + ' · ' + pct(g[v], arr.length) + '</small></li>').join(''); };
+      h += '<div class="grid3" style="margin-top:16px"><div class="card"><h3>Cómo pagarían</h3><ul class="mini">' + (dist('pago', L) || '<li class="empty">Sin leads</li>') + '</ul></div>' +
+        '<div class="card"><h3>Cuándo comprarían</h3><ul class="mini">' + (dist('plazo', L) || '<li class="empty">Sin leads</li>') + '</ul></div>' +
+        '<div class="card"><h3>Lectura rápida</h3><ul class="mini">' + mkInsights(D, P, ads, L).map(t => '<li><span>' + t + '</span></li>').join('') + '</ul><p class="hint">Se calcula sola con los datos del período. Es una ayuda para priorizar, no una recomendación cerrada.</p></div></div>';
+    }
+
+    if (tab === 'anuncios') {
+      const dim = MDIM[F.mdim] ? F.mdim : 'anuncio', Dm = MDIM[dim];
+      const g = {}, nm = {};
+      const slot = (name) => { const k = normTx(name) || '~'; if (!g[k]) { g[k] = { rows: [], leads: [] }; nm[k] = name || '(sin dato de ' + Dm.n.toLowerCase() + ')'; } return g[k]; };
+      ads.forEach(r => slot(Dm.row(r)).rows.push(r));
+      L.filter(l => META_CH.indexOf(l.canal) > -1 || Dm.lead(l)).forEach(l => slot(Dm.lead(l)).leads.push(l));
+      const rows = Object.keys(g).map(k => { const s = mSum(g[k].rows, P, ADK); return { k, name: nm[k], s, m: lMet(g[k].leads) }; }).sort((a, b) => b.s.gasto - a.s.gasto || b.m.n - a.m.n);
+      const tot = { s: mSum(ads, P, ADK), m: lMet(rows.reduce((x, r) => x.concat(g[r.k].leads), [])) };
+      const tr = (r, b) => { const s = r.s, m = r.m, cl = s.clics_enlace || s.clics; return '<tr' + (b ? ' class="tot"' : '') + '><td><b>' + esc(r.name) + '</b></td><td>' + (s.gasto ? fCLP(s.gasto) : '—') + '</td><td>' + (s.impresiones ? nf(s.impresiones) : '—') + '</td><td>' + (s.impresiones ? nf(cl / s.impresiones * 100, 2) + '%' : '—') + '</td><td>' + (cl ? nf(cl) : '—') + '</td><td>' + cpx(s.gasto, cl) + '</td><td>' + (s.leads ? nf(s.leads) : '—') + '</td><td><b>' + m.n + '</b>' + (tot.m.n && !b ? '<br><small>' + pct(m.n, tot.m.n) + '</small>' : '') + '</td><td>' + cpx(s.gasto, m.n) + '</td><td>' + pct(m.cal, m.n) + '</td><td>' + m.top + '</td><td>' + pct(m.cont, m.n) + '</td><td>' + m.vis + '</td><td>' + m.res + '</td><td>' + cpx(s.gasto, m.vis) + '</td></tr>'; };
+      h += '<div class="tools">' + seg('mdim', [['anuncio', 'Por anuncio'], ['conjunto', 'Por conjunto'], ['campana', 'Por campaña']], dim) + '</div>' +
+        (sinAds ? aviso('Sin datos de gasto todavía: la tabla ya muestra cuántos leads trajo cada ' + Dm.n.toLowerCase() + ' y qué pasó con ellos en el CRM. El gasto, el CTR y los costos aparecen al cargar el CSV de Meta en ' + irDatos + '.') : '') +
+        '<div class="tablewrap"><table class="tbl rep"><thead><tr><th>' + Dm.n + '</th><th>Gasto</th><th>Impresiones</th><th>CTR</th><th>Clics</th><th>CPC</th><th>Leads Meta</th><th>Leads CRM</th><th>Costo por lead</th><th>🔥 Calientes</th><th>Contado ≤ 6 m</th><th>Contactados</th><th>Visitas</th><th>Reservas</th><th>Costo por visita</th></tr></thead><tbody>' +
+        (rows.map(r => tr(r)).join('') || '<tr><td colspan="15" class="empty">Sin anuncios ni leads de Meta en el período</td></tr>') + (rows.length > 1 ? tr({ name: 'Total', s: tot.s, m: tot.m }, true) : '') + '</tbody></table></div>' +
+        '<p class="hint">Leads CRM: leads de Meta cuyo anuncio (utm_content), conjunto (utm_term) o campaña coincide con el nombre del anuncio en Meta. «Contado ≤ 6 m»: pagaría al contado y compraría en los próximos 6 meses. CTR y CPC usan los clics en el enlace si vienen en el archivo.</p>';
+    }
+
+    if (tab === 'web') {
+      h += '<div class="card rt" id="mrt"><h3>En este momento <small id="mrtT"></small></h3>' + ((D.conectores || {}).ga4_api ? '<p class="hint">Cargando visitas en tiempo real…</p>' : '<p>Para ver quién está en el sitio ahora mismo (Google Analytics en tiempo real), falta conectar GA4 desde Vercel. Los pasos están en ' + irDatos + '.</p>') + '</div>';
+      if (!D.web.length) h += aviso('Todavía no hay datos de Google Analytics. El sitio tiene GA4 (propiedad 565820563). Dos caminos: exportar el informe «Adquisición de tráfico» como CSV y subirlo en ' + irDatos + ', o dejar la conexión automática (ver la misma pestaña).');
+      else {
+        const W = mSum(web, P, ['sesiones', 'usuarios', 'nuevos', 'sesiones_interaccion', 'conversiones', 'vistas']);
+        const Lw = L.filter(l => l.canal === 'web');
+        h += kpiH([['Sesiones', nf(W.sesiones)], ['Usuarios', nf(W.usuarios), nf(W.nuevos) + ' nuevos'], ['Con interacción', pct(W.sesiones_interaccion, W.sesiones)], ['Conversiones', nf(W.conversiones), 'Tasa ' + (W.sesiones ? nf(W.conversiones / W.sesiones * 100, 1) + '%' : '—')], ['Leads web en el CRM', Lw.length, W.sesiones ? nf(Lw.length / W.sesiones * 100, 1) + '% de las sesiones' : '']]);
+        const g = {}; web.forEach(r => { const k = (r.fuente || '(directo)') + ' / ' + (r.medio || '—'); (g[k] = g[k] || []).push(r); });
+        const rs = Object.keys(g).map(k => ({ k, s: mSum(g[k], P, ['sesiones', 'usuarios', 'sesiones_interaccion', 'conversiones']) })).sort((a, b) => b.s.sesiones - a.s.sesiones);
+        h += '<div class="card"><h3>Sesiones por fuente / medio</h3><div class="tablewrap"><table class="tbl rep"><thead><tr><th>Fuente / medio</th><th>Sesiones</th><th>% del total</th><th>Usuarios</th><th>Con interacción</th><th>Conversiones</th><th>Tasa conv.</th></tr></thead><tbody>' +
+          rs.map(r => '<tr><td><b>' + esc(r.k) + '</b></td><td>' + nf(r.s.sesiones) + '</td><td>' + pct(r.s.sesiones, W.sesiones) + '</td><td>' + nf(r.s.usuarios) + '</td><td>' + pct(r.s.sesiones_interaccion, r.s.sesiones) + '</td><td>' + nf(r.s.conversiones) + '</td><td>' + (r.s.sesiones ? nf(r.s.conversiones / r.s.sesiones * 100, 1) + '%' : '—') + '</td></tr>').join('') + '</tbody></table></div></div>';
+      }
+    }
+
+    if (tab === 'comportamiento') {
+      if (!D.clarity.length) h += aviso('Todavía no hay datos de Microsoft Clarity. Clarity muestra cómo se mueve la gente en el sitio (scroll, clics de rabia, grabaciones). Para traer sus números, ver ' + irDatos + '.');
+      else {
+        const w = (k) => { let n = 0, s = 0; cla.forEach(r => { const f = mFrac(r, P) * (+r.sesiones || 1); n += f; s += (+r[k] || 0) * f; }); return n ? s / n : 0; };
+        const C = mSum(cla, P, ['sesiones', 'usuarios']);
+        h += kpiH([['Sesiones', nf(C.sesiones)], ['Usuarios', nf(C.usuarios)], ['Scroll promedio', nf(w('scroll_prom'), 0) + '%'], ['Tiempo activo', nf(w('tiempo_activo'), 0) + ' s'], ['Clics de rabia', nf(w('rabia_pct'), 1) + '%', 'de las sesiones'], ['Clics muertos', nf(w('muertos_pct'), 1) + '%', 'de las sesiones'], ['Vuelta rápida', nf(w('quickback_pct'), 1) + '%', 'de las sesiones']]);
+        h += '<div class="card"><h3>Por día</h3><div class="tablewrap"><table class="tbl rep"><thead><tr><th>Fecha</th><th>Dispositivo</th><th>Sesiones</th><th>Scroll</th><th>Tiempo activo</th><th>Rabia</th><th>Muertos</th><th>Vuelta rápida</th></tr></thead><tbody>' +
+          cla.slice().reverse().slice(0, 60).map(r => '<tr><td>' + fdate(r.fecha) + '</td><td>' + esc(r.dispositivo || 'Todos') + '</td><td>' + nf(r.sesiones) + '</td><td>' + nf(r.scroll_prom) + '%</td><td>' + nf(r.tiempo_activo) + ' s</td><td>' + nf(r.rabia_pct, 1) + '%</td><td>' + nf(r.muertos_pct, 1) + '%</td><td>' + nf(r.quickback_pct, 1) + '%</td></tr>').join('') + '</tbody></table></div></div>';
+      }
+    }
+
+    if (tab === 'datos') h += mkDatos(D);
+    m.innerHTML = h; bindSeg(m);
+    $$('[data-mgo]', m).forEach(a => a.onclick = e => { e.preventDefault(); F.mtab = a.dataset.mgo; saveF(); render(); });
+    if (tab === 'datos') bindDatos(m, D);
+    clearInterval(mkRT.t);
+    if (tab === 'web' && (D.conectores || {}).ga4_api) { mkRT(); mkRT.t = setInterval(() => { if (view !== 'marketing' || F.mtab !== 'web' || !$('#mrt')) return clearInterval(mkRT.t); if (!document.hidden) mkRT(); }, 60000); }
+  }
+  // Tiempo real de GA4: usuarios activos en los últimos 30 minutos, se refresca cada minuto mientras la pestaña está abierta.
+  function mkRT() {
+    api('mkt_realtime').then(r => {
+      const el = $('#mrt'); if (!el) return;
+      if (!r.ok) { el.innerHTML = '<h3>En este momento</h3><p class="red">' + esc(r.error || 'No se pudo leer GA4') + '</p>'; return; }
+      if (r.off) return;
+      const mx = Math.max(1, ...r.porMin), W = 600, H = 70, bw = W / 30;
+      const bars = r.porMin.slice().reverse().map((v, i) => v ? '<rect x="' + (i * bw + 1) + '" y="' + (H - v / mx * H) + '" width="' + (bw - 2) + '" height="' + (v / mx * H) + '" fill="#0C5EA8"><title>hace ' + (29 - i) + ' min: ' + v + '</title></rect>' : '').join('');
+      const lst = a => a.length ? a.map(x => '<li><span>' + esc(x.n) + '</span><small>' + nf(x.v) + '</small></li>').join('') : '<li class="empty">Nadie por ahora</li>';
+      el.innerHTML = '<h3>En este momento <small>actualizado ' + fdate(r.t) + '</small></h3>' + kpiH([['Usuarios activos (30 min)', nf(r.activos30)], ['Últimos 5 minutos', nf(r.activos5)]]) +
+        '<svg viewBox="0 0 ' + W + ' ' + (H + 4) + '" class="chart" role="img" aria-label="Usuarios por minuto">' + bars + '</svg><div class="legend"><span>Usuarios por minuto, de hace 30 min a ahora</span></div>' +
+        '<div class="grid3" style="margin-top:12px"><div><h4>Páginas</h4><ul class="mini">' + lst(r.paginas) + '</ul></div><div><h4>Dispositivo</h4><ul class="mini">' + lst(r.dispositivos) + '</ul></div><div><h4>Eventos</h4><ul class="mini">' + lst(r.eventos) + '</ul></div></div>';
+    }).catch(() => {});
+  }
+
+  function mkInsights(D, P, ads, L) {
+    const out = [], Lm = L.filter(l => META_CH.indexOf(l.canal) > -1);
+    const by = {}; Lm.forEach(l => { const k = (l.origen && l.origen.utm_content) || ''; if (k) (by[k] = by[k] || []).push(l); });
+    const top = Object.keys(by).sort((a, b) => by[b].length - by[a].length)[0];
+    if (top && Lm.length) out.push('El anuncio <b>' + esc(top) + '</b> trajo ' + by[top].length + ' de ' + Lm.length + ' leads de Meta (' + pct(by[top].length, Lm.length) + ').');
+    if (ads.length) {
+      const g = {}; ads.forEach(r => { (g[r.anuncio || ''] = g[r.anuncio || ''] || []).push(r); });
+      const cpl = Object.keys(g).map(k => { const s = mSum(g[k], P, ['gasto']).gasto, n = (by[k] || Lm.filter(l => normTx(l.origen && l.origen.utm_content) === normTx(k))).length; return { k, s, n }; }).filter(x => x.s > 0 && x.n >= 2).sort((a, b) => a.s / a.n - b.s / b.n);
+      if (cpl.length > 1) out.push('Menor costo por lead: <b>' + esc(cpl[0].k) + '</b> (' + fCLP(cpl[0].s / cpl[0].n) + '); mayor: <b>' + esc(cpl[cpl.length - 1].k) + '</b> (' + fCLP(cpl[cpl.length - 1].s / cpl[cpl.length - 1].n) + ').');
+      const sinLeads = Object.keys(g).map(k => ({ k, s: mSum(g[k], P, ['gasto']).gasto })).filter(x => x.s > 0 && !L.some(l => normTx(l.origen && l.origen.utm_content) === normTx(x.k)));
+      if (sinLeads.length) out.push(sinLeads.length + ' anuncio' + (sinLeads.length > 1 ? 's gastaron' : ' gastó') + ' ' + fCLP(sinLeads.reduce((s, x) => s + x.s, 0)) + ' sin leads en el CRM en el período.');
+    }
+    const top6 = L.filter(l => l.pago === 'contado' && ['0-3', '3-6'].indexOf(l.plazo) > -1);
+    if (top6.length) out.push(top6.length + ' leads pagarían al contado y comprarían en 6 meses o menos; ' + top6.filter(l => !reachedE(l, 'visito')).length + ' de ellos aún no visitan.');
+    const sinC = L.filter(l => l.etapa === 'nuevo' && !l.primer_contacto && (Date.now() - new Date(l.creado)) > 864e5);
+    if (sinC.length) out.push('<span class="red">' + sinC.length + ' leads llevan más de un día sin primer contacto.</span>');
+    if (!out.length) out.push('Aún no hay datos suficientes en el período.');
+    return out;
+  }
+
+  function mkDatos(D) {
+    const C = D.conectores || {}, sy = D.sync || {}, ed = can('campanas');
+    const last = (tipo, f) => { const r = D[tipo].filter(x => !f || f.indexOf(x.fuente) > -1); return r.length ? r.length + ' filas · ' + fdate(r[r.length - 1].fecha) + ' es el último día' : 'Sin datos'; };
+    const st = (on, txt) => '<span class="tag ' + (on ? 'ok' : '') + '">' + txt + '</span>';
+    const sync = k => sy[k] ? (sy[k].ok ? 'Última descarga ' + fdate(sy[k].t) + ' (' + sy[k].filas + ' filas)' : '<span class="red">Error ' + fdate(sy[k].t) + ': ' + esc(sy[k].error) + '</span>') : '';
+    const fuentes = [
+      ['CRM (leads, etapas, visitas, reservas)', st(true, 'Conectado'), S.leads.length + ' leads. Se actualiza solo.'],
+      ['Meta Ads (gasto, impresiones, clics, leads)', C.meta_api ? st(true, 'Automático') : sy.adspirer ? st(true, 'Vía Adspirer') : st(false, 'CSV / manual'), last('ads') + (sync('meta_api') || sync('adspirer') ? '<br>' + (sync('meta_api') || sync('adspirer')) : '') + (C.meta_api ? '' : '<br><small>Automático: agregar META_ADS_TOKEN y META_AD_ACCOUNT_ID en Vercel.</small>')],
+      ['Google Analytics 4 (visitas, fuentes, conversiones)', C.ga4_api ? st(true, 'Automático') : st(false, 'CSV / manual'), last('web') + (sync('ga4_api') ? '<br>' + sync('ga4_api') : '') + (C.ga4_api ? '' : '<br><small>Automático: agregar GA4_PROPERTY_ID (565820563) y GA4_SA_JSON en Vercel.</small>')],
+      ['Microsoft Clarity (comportamiento en el sitio)', C.clarity_api ? st(true, 'Automático') : st(false, 'CSV / manual'), last('clarity') + (sync('clarity_api') ? '<br>' + sync('clarity_api') : '') + (C.clarity_api ? '' : '<br><small>Automático: agregar CLARITY_TOKEN en Vercel.</small>')],
+    ];
+    const guia = '<details class="mguia"><summary>Cómo conectar Google Analytics y Meta Ads directo (una vez)</summary>' +
+      '<h4>Google Analytics 4 (con tiempo real)</h4><ol><li>En <b>console.cloud.google.com</b> crea un proyecto (o usa uno existente) y activa la <b>Google Analytics Data API</b>.</li><li>En «IAM y administración › Cuentas de servicio» crea una cuenta de servicio, entra a ella › <b>Claves › Agregar clave › JSON</b>. Se descarga un archivo .json.</li><li>En <b>Google Analytics › Administrar › Administración de la propiedad › Gestión de acceso</b> agrega el email de la cuenta de servicio (termina en iam.gserviceaccount.com) con rol <b>Lector</b>.</li><li>En Vercel (proyecto del CRM › Settings › Environment Variables) agrega <b>GA4_PROPERTY_ID</b> = 565820563 y <b>GA4_SA_JSON</b> = el contenido completo del .json. Vuelve a publicar.</li></ol>' +
+      '<h4>Meta Ads</h4><ol><li>En <b>business.facebook.com › Configuración del negocio › Usuarios del sistema</b> crea un usuario del sistema (administrador) y asígnale la cuenta publicitaria.</li><li>Toca <b>Generar token</b>, elige la app de la inmobiliaria y marca los permisos <b>ads_read</b> y <b>read_insights</b>.</li><li>En Vercel agrega <b>META_ADS_TOKEN</b> = ese token y <b>META_AD_ACCOUNT_ID</b> = el número de la cuenta publicitaria (aparece en el Administrador de anuncios como act_XXXX o en la URL).</li></ol>' +
+      '<h4>Microsoft Clarity</h4><ol><li>En clarity.microsoft.com › el proyecto del sitio › <b>Settings › Data Export › Generate new API token</b>.</li><li>En Vercel agrega <b>CLARITY_TOKEN</b> = ese token.</li></ol><p class="hint">Las claves quedan solo en Vercel, nunca en el CRM ni en el navegador. Con ellas, los datos se descargan solos cada día a las 9:00 y el botón «Actualizar ahora» los trae al momento.</p></details>';
+    const anyC = C.meta_api || C.ga4_api || C.clarity_api;
+    const T = MF[F.mtipo] ? F.mtipo : 'ads', rows = D[T].slice().reverse().slice(0, 80);
+    const cols = MF[T].filter(x => x[0] !== 'fecha_fin');
+    return '<div class="card"><h3>Fuentes de datos' + (ed && anyC ? ' <button class="btn sm line" id="msync">Actualizar ahora</button>' : '') + '</h3><ul class="mini">' + fuentes.map(f => '<li><span><b>' + f[0] + '</b><br><small style="text-align:left">' + f[2] + '</small></span>' + f[1] + '</li>').join('') + '</ul>' +
+      '<p class="hint">Los conectores automáticos se descargan una vez al día (9:00) junto con las automatizaciones; GA4 además se ve en tiempo real en la pestaña Sitio web. Mientras no estén, sube el CSV de cada plataforma o anota los números a mano: cargar de nuevo el mismo día y anuncio reemplaza la fila, no la duplica.</p>' + guia + '</div>' +
+      (ed ? '<div class="card" style="margin-top:16px"><h3>Cargar datos</h3><div class="f3"><label>Tipo de dato<select id="mtipo">' + Object.keys(MF).map(k => '<option value="' + k + '"' + (k === T ? ' selected' : '') + '>' + { ads: 'Anuncios (Meta / Google Ads)', web: 'Sitio web (GA4)', clarity: 'Comportamiento (Clarity)' }[k] + '</option>').join('') + '</select></label>' +
+        '<label class="file">Archivo CSV<input type="file" id="mfile" accept=".csv,text/csv,.txt,.tsv"></label><label>&nbsp;<span><button class="btn sm line" id="mman" type="button">Anotar a mano</button> <button class="lnk" id="mtpl" type="button">Descargar plantilla</button></span></label></div>' +
+        '<p class="hint">' + { ads: 'Meta: Administrador de anuncios › Informes › desglose <b>por día</b> y nivel <b>anuncio</b> › Exportar CSV. Columnas que reconoce: Día, Nombre de la campaña, Nombre del conjunto de anuncios, Nombre del anuncio, Importe gastado (CLP), Impresiones, Alcance, Clics en el enlace, Resultados / Leads.', web: 'GA4: Informes › Adquisición › Adquisición de tráfico, agrega la dimensión «Fecha» y exporta (Compartir › Descargar CSV). También sirve una planilla con Fecha, Fuente, Medio, Sesiones, Usuarios y Conversiones.', clarity: 'Clarity: copia del panel los números del día (sesiones, scroll, clics de rabia y muertos) o usa la plantilla.' }[T] + '</p><div id="mprev"></div></div>' : '') +
+      '<div class="card" style="margin-top:16px"><h3>Datos cargados: ' + { ads: 'anuncios', web: 'sitio web', clarity: 'comportamiento' }[T] + ' (' + D[T].length + ')' + (ed && D[T].length ? ' <button class="lnk red" id="mdelall">Borrar todo</button>' : '') + '</h3><div class="tablewrap"><table class="tbl"><thead><tr>' + cols.map(c => '<th>' + c[1] + '</th>').join('') + '<th>Origen</th>' + (ed ? '<th></th>' : '') + '</tr></thead><tbody>' +
+      (rows.map(r => '<tr>' + cols.map(c => '<td>' + (c[0] === 'fecha' ? fdate(r.fecha) + (r.fecha_fin && r.fecha_fin !== r.fecha ? ' → ' + fdate(r.fecha_fin) : '') : c[0] === 'gasto' ? fCLP(r.gasto) : typeof r[c[0]] === 'number' ? nf(r[c[0]], Number.isInteger(r[c[0]]) ? 0 : 1) : esc(r[c[0]] || '')) + '</td>').join('') + '<td><small>' + esc({ manual: 'A mano', csv: 'CSV', meta_api: 'Meta (auto)', ga4_api: 'GA4 (auto)', clarity_api: 'Clarity (auto)', adspirer: 'Adspirer', externo: 'Integración' }[r.fuente] || r.fuente) + '</small></td>' + (ed ? '<td><button class="lnk red" data-mdel="' + r.k + '">Quitar</button></td>' : '') + '</tr>').join('') || '<tr><td colspan="' + (cols.length + 2) + '" class="empty">Sin datos cargados</td></tr>') +
+      '</tbody></table></div>' + (D[T].length > 80 ? '<p class="hint">Se muestran los 80 más recientes.</p>' : '') + '</div>';
+  }
+
+  function bindDatos(m, D) {
+    const T = MF[F.mtipo] ? F.mtipo : 'ads';
+    const done = (r, msg) => { if (!r.ok) return toast(r.error || 'Error'); S.marketing = Object.assign({}, S.marketing, r.marketing); toast(msg(r), 5000); closeModal(); render(); };
+    if ($('#mtipo', m)) $('#mtipo', m).onchange = e => { F.mtipo = e.target.value; saveF(); render(); };
+    if ($('#msync', m)) $('#msync', m).onclick = e => { e.target.disabled = true; e.target.textContent = 'Descargando…'; api('mkt_sync', {}).then(r => done(r, r => 'Listo: ' + Object.keys(r.res || {}).map(k => k.replace('_api', '') + (r.res[k].error ? ' con error' : ' ' + r.res[k].cargadas + ' filas')).join(', '))); };
+    $$('[data-mdel]', m).forEach(b => b.onclick = () => api('mkt_delete', { tipo: T, keys: [b.dataset.mdel] }).then(r => done(r, () => 'Fila quitada')));
+    if ($('#mdelall', m)) $('#mdelall', m).onclick = () => { if (confirm('¿Borrar todos los datos de este tipo? Los conectores automáticos los vuelven a traer en la próxima descarga.')) api('mkt_delete', { tipo: T, todo: true }).then(r => done(r, r => r.n + ' filas borradas')); };
+    if ($('#mtpl', m)) $('#mtpl', m).onclick = () => {
+      const ej = { ads: [today(), '', 'meta', 'leads Tofu 24 de nov', 'Conjunto 1', 'Rincón escondido', '15000', '12000', '8000', '300', '180', '6'], web: [today(), 'facebook', 'paid', '', '120', '100', '90', '60', '5', '300'], clarity: [today(), '', '110', '95', '2,1', '55', '48', '3,2', '7,5', '4'] }[T];
+      const csv = '﻿' + MF[T].map(c => c[0]).join(';') + '\n' + ej.join(';') + '\n';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'plantilla-' + T + '.csv'; a.click();
+    };
+    if ($('#mman', m)) $('#mman', m).onclick = () => {
+      const d = modal('<h2>Anotar ' + { ads: 'datos de un anuncio', web: 'visitas del sitio', clarity: 'datos de Clarity' }[T] + '</h2><p class="hint">Si anotas el total de varios días, llena «Hasta»: el CRM lo reparte por día al filtrar por período.</p><form id="mmf" class="f2">' +
+        MF[T].map(c => '<label>' + c[1] + '<input name="' + c[0] + '"' + (c[0] === 'fecha' ? ' type="date" required value="' + today() + '"' : c[0] === 'fecha_fin' ? ' type="date"' : /^(plataforma|campana|conjunto|anuncio|fuente|medio|dispositivo)$/.test(c[0]) ? (c[0] === 'plataforma' ? ' value="meta"' : '') : ' inputmode="decimal"') + '></label>').join('') +
+        '<div class="row" style="grid-column:1/-1"><button class="btn">Guardar</button></div></form>');
+      $('#mmf', d).onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); api('mkt_import', { tipo: T, rows: [v], fuente: 'manual' }).then(r => done(r, r => r.cargadas ? 'Guardado' : 'No se guardó: falta la fecha o algún número')); };
+    };
+    if ($('#mfile', m)) $('#mfile', m).onchange = e => {
+      const file = e.target.files[0]; if (!file) return;
+      file.text().then(txt => {
+        txt = txt.replace(/^﻿/, '').split(/\r?\n/).filter(x => !/^#/.test(x)).join('\n'); // GA4 pone comentarios con #
+        const rows = parseCSV(txt); if (rows.length < 2) return ($('#mprev').innerHTML = '<p class="red">No encontré filas.</p>');
+        const head = rows[0].map(x => x.trim()), data = rows.slice(1).filter(r => !/^(total|totales|grand total)/i.test((r[0] || '').trim()));
+        const map = {}, used = new Set();
+        MF[T].forEach(c => { if (c[0] === 'fecha_fin' && map.fecha != null && /^(d[ií]a|day|fecha|date)$/i.test(head[map.fecha])) return; for (const re of (MGUESS[c[0]] || [])) { const i = head.findIndex((x, j) => !used.has(j) && re.test(x)); if (i > -1) { map[c[0]] = i; used.add(i); break; } } });
+        const opt = k => '<option value="">—</option>' + head.map((x, i) => '<option value="' + i + '"' + (map[k] === i ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+        $('#mprev').innerHTML = '<p><b>' + data.length + '</b> filas en el archivo. Revisa qué columna corresponde a cada dato:</p><div class="f3">' + MF[T].map(c => '<label>' + c[1] + '<select data-mmap="' + c[0] + '">' + opt(c[0]) + '</select></label>').join('') + '</div>' +
+          '<label class="chkl"><input type="checkbox" id="mrep" checked> Reemplazar lo ya cargado en las mismas fechas (evita contar dos veces si subes un informe actualizado)</label>' +
+          '<div class="row"><button class="btn" id="mgo">Cargar ' + data.length + ' filas</button></div>';
+        $('#mgo').onclick = () => {
+          const Mp = {}; $$('[data-mmap]').forEach(s => { if (s.value !== '') Mp[s.dataset.mmap] = +s.value; });
+          if (Mp.fecha == null) return toast('Elige la columna de la fecha');
+          const out = data.map(r => { const o = {}; Object.keys(Mp).forEach(k => { o[k] = (r[Mp[k]] || '').trim(); });
+            if (T === 'web' && Mp.medio == null && / \/ /.test(o.fuente || '')) { const p = o.fuente.split(' / '); o.fuente = p[0]; o.medio = p[1]; }
+            if (T === 'ads' && !o.plataforma) o.plataforma = 'meta'; return o; });
+          $('#mgo').disabled = true; $('#mgo').textContent = 'Cargando…';
+          api('mkt_import', { tipo: T, rows: out, fuente: 'csv', reemplazar: $('#mrep').checked }).then(r => { if (!r.ok) { $('#mgo').disabled = false; $('#mgo').textContent = 'Cargar'; } done(r, r => r.cargadas + ' filas cargadas' + (r.reemplazadas ? ' (reemplazan ' + r.reemplazadas + ' anteriores)' : '') + (r.omitidas ? ', ' + r.omitidas + ' sin fecha o sin números' : '')); });
+        };
+      });
+    };
   }
 
   // ---------- automatizaciones ----------

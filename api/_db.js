@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import { ETAPAS, ETAPA_N, CANALES, newId, rid, score, clean, normTel, normMail, today } from './_lib.js';
 import { PROYECTO, SITIOS, PAGO, PLANTILLAS, PB_PLANTILLAS, CAL, MOTIVOS } from './_proyecto.js';
+import { ensure as ensureMkt } from './_marketing.js';
 
 const PATH = 'crm/db.json';
 const LOCAL = process.env.CRM_LOCAL_DB;
@@ -167,6 +168,7 @@ function upgrade(d) {
   c.autor = { nombre: PROYECTO.autor.nombre, lema: PROYECTO.autor.lema, ...(c.autor || {}) }; if (!c.autor.instagram) c.autor.instagram = PROYECTO.autor.instagram;
   c.empresa = { email: PROYECTO.email, wa: PROYECTO.whatsapp, ejecutivo: PROYECTO.ejecutivo, ...(c.empresa || {}) };
   c.motivos = c.motivos || [...MOTIVOS];
+  ensureMkt(d);
   return d;
 }
 export function fixLead(l) {
