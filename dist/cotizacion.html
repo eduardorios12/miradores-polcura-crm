@@ -153,7 +153,7 @@ function render(){
  ${PLANOS[l.plano]?`<div class="plano"><div class="lienzo"><img src="${PLANOS[l.plano]}" alt="Plano del sitio ${l.id}"><div class="marca-lote" style="left:${l.x}%;top:${l.y}%" data-t="Sitio ${l.id}"></div></div><div class="norte">Plano referencial · ${esc(PRY.nombre)}</div></div>`:`<div class="plano aereo"><div class="lienzo"><img src="${AEREO}" alt="Vista aérea de la Etapa 1"></div><div class="norte">Vista aérea referencial de la Etapa 1 · la ubicación del sitio ${l.id} se muestra en la visita</div></div>`}
  <div class="datos">
   <div class="dato"><span>Superficie</span><strong>${fM2(l.m2)}</strong><small>${(l.m2/10000).toLocaleString("es-CL",{maximumFractionDigits:2})} ha aprox.</small></div>
-  <div class="dato"><span>Precio lista</span><strong>${fUF(l.uf)}</strong><small>${c.clp(l.uf)} ref.</small></div>
+  ${S.q_lista>l.uf?`<div class="dato"><span>Precio con descuento</span><strong>${fUF(l.uf,2)}</strong><small>lista ${fUF(S.q_lista)} · ${fPct((1-l.uf/S.q_lista)*100)} dcto.</small></div>`:`<div class="dato"><span>Precio lista</span><strong>${fUF(l.uf)}</strong><small>${c.clp(l.uf)} ref.</small></div>`}
   <div class="dato"><span>Reserva</span><strong>${fUF(c.res)}</strong><small>${c.clp(c.res)} ref.${S.q_borrador?PC:""}</small></div>
   <div class="dato"><span>Pago contado</span><strong>${fUF(c.contado,2)}</strong><small>${fPct(S.p_dcto)} dcto.${S.q_borrador?PC:""}</small></div>
  </div>
@@ -199,7 +199,7 @@ function render(){
   const c=r.quote,k=c.cond; if(r.proyecto)PRY=Object.assign(PRY,r.proyecto);
   S={c_nombre:c.cliente.nombre,c_apellido:c.cliente.apellido,c_rut:c.cliente.rut,c_tel:c.cliente.tel,c_mail:c.cliente.mail,
    q_num:c.num,q_fecha:c.fecha,q_validez:k.validez,q_uf:k.uf,q_uffecha:k.uf_fecha,q_ejec:c.ejecutivo.nombre,q_wsp:c.ejecutivo.wa,q_mail:c.ejecutivo.mail,q_borrador:!!k.borrador,
-   p_reserva:k.reserva,p_dcto:k.dcto,p_pieHip:k.pieHip,p_tasaHip:k.tasaHip,p_aniosHip:k.aniosHip,p_pieDir:k.pieDir,p_cuotasDir:k.cuotasDir,p_tasaDir:k.tasaDir};
+   q_lista:+(c.sitio&&c.sitio.uf)||0,p_reserva:k.reserva,p_dcto:k.dcto,p_pieHip:k.pieHip,p_tasaHip:k.tasaHip,p_aniosHip:k.aniosHip,p_pieDir:k.pieDir,p_cuotasDir:k.cuotasDir,p_tasaDir:k.tasaDir};
   LOTE=Object.assign({},c.sitio,{uf:c.precio_uf});
   render();
   const b=document.getElementById('barra');b.hidden=false;
