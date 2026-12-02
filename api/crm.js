@@ -4,6 +4,7 @@ import { load, tx, NOWRITE, ROLES, can, perms, canSee, canEdit, pubUser, hashPw,
 import { fire, tick, runFx, applyFxLog, TRIGGERS, ACCIONES, CONDICIONES, vars, render } from './_auto.js';
 import { priorities, pautaDia, consejo, aiOn, MODEL } from './_coach.js';
 import { PROYECTO, PANTALLA, CAL } from './_proyecto.js';
+import { planillaScript } from './_planilla.js';
 import { upsert as mktUpsert, borrar as mktBorrar, pull as mktPull, applyPull as mktApply, realtimeGA4, CONECTORES, TIPOS as MKT_TIPOS } from './_marketing.js';
 
 const LEAD_CAMPOS = ['visita_fecha', 'visita_hora', 'sitio', 'valor', 'motivo_perdida', 'nombre', 'telefono', 'email', 'rut', 'canal', 'campana', 'comuna', ...CAL];
@@ -282,6 +283,14 @@ export default async function handler(req, res) {
       return json(res, 200, { ok: true, ...r });
     }
 
+    // ---------- planilla de Meta → CRM: script listo para pegar, con clave propia ----------
+    if (a === 'planilla_script') {
+      if (!can(me, 'config')) deny();
+      const clave = await tx(db => { db.secretos = db.secretos || {}; if (!db.secretos.planilla || d.nueva) db.secretos.planilla = 'pl_' + rid(16); return db.secretos.planilla; });
+      const url = (process.env.PUBLIC_URL || ('https://' + req.headers.host)).replace(/\/+$/, '');
+      return json(res, 200, { ok: true, script: planillaScript(url, clave), nueva: !!d.nueva });
+    }
+
     // ---------- análisis de marketing ----------
     if (a === 'mkt_import') {
       if (!can(me, 'campanas')) deny();
@@ -399,7 +408,7 @@ function bootData(db, me) {
   return {
     ok: true, version: db.meta.version, me: { ...pubUser(me), perms: perms(me) },
     roles: ROLES, users: db.users.map(pubUser), etapas: ETAPAS, etapa_n: ETAPA_N, canales: CANALES, labels: LABEL, proyecto: PANTALLA, triggers: TRIGGERS, acciones: ACCIONES, condiciones: CONDICIONES,
-    config: db.config, leads, quotes: db.quotes.filter(q => ids.has(q.lead_id)), integraciones: { ...INTEG(), ia: aiOn() }, ultimo_tick: db.meta.ultimo_tick, migrados: db.meta.migrados,
+    config: db.config, leads, quotes: db.quotes.filter(q => ids.has(q.lead_id)), integraciones: { ...INTEG(), ia: aiOn() }, ultimo_tick: db.meta.ultimo_tick, planilla_ultimo: db.meta.planilla_ultimo || null, migrados: db.meta.migrados,
     prioridad: priorities(db, leads), pauta: (db.coach || {})[me.id] || null, modelo: MODEL,
     brk: Object.fromEntries(leads.map(l => [l.id, brochureKey(l.id)])), // link al brochure personal de cada lead
     marketing: can(me, 'reportes') ? { ...db.marketing, conectores: CONECTORES() } : null,
