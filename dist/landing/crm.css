@@ -201,3 +201,70 @@ blockquote.msg .cp{position:absolute;top:6px;right:6px;background:#fff;border:1p
 .tag.ok{background:#e1f2e8;color:#2c7a52}.rt{border-top:3px solid var(--c5);margin-bottom:16px}.rt h3 small{font-size:11px;color:var(--mut);text-transform:none;letter-spacing:0}.rt h4,.mguia h4{font:500 12px Montserrat,sans-serif;margin:8px 0 4px;color:var(--c8)}
 .mguia{margin-top:12px;font-size:13px}.mguia summary{cursor:pointer;color:var(--c5)}.mguia ol{padding-left:18px;margin:4px 0 10px}.mguia li{margin:3px 0}
 @media (max-width:700px){.fcost{margin-left:0}}
+/* cotizador: 1 sitio → 2 forma de pago → 3 descuentos y pie, con el resultado al instante a la derecha */
+.cotz{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:16px;align-items:start;margin-bottom:22px}
+.cz-in{display:grid;gap:12px}
+.cz-step{background:#fff;padding:16px 18px}
+.cz-step h4{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:400 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--c8)}
+.cz-step h4 i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--c4);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:0}
+.cz-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cz-chk{font-size:12px;color:var(--txt2);display:flex;gap:6px;align-items:center;cursor:pointer}
+.cz-q{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cz-f .cz-q{margin:0}
+.cz-q button{background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px 12px;font:400 12px Montserrat,sans-serif;color:var(--c6);cursor:pointer;min-height:32px}
+.cz-q.big button{border-radius:4px;padding:8px 14px;font-size:13px;min-width:52px}
+.cz-q button:hover:not(:disabled){border-color:var(--c5)}
+.cz-q button.on{background:var(--c6);border-color:var(--c6);color:#fff}
+.cz-sl{margin:10px 0 4px}
+.cz-slh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;color:var(--mut)}
+.cz-slh output{font-size:14px;color:var(--c6);font-weight:600;text-align:right}.cz-slh output.warn{color:#9a6512}
+.cotz input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--c5);height:28px;box-shadow:none}
+.dual{position:relative;height:28px}
+.dual input[type=range]{position:absolute;inset:0;pointer-events:none;-webkit-appearance:none;appearance:none;background:none}
+.dual input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--line);border-radius:2px}
+.dual input[type=range]+input[type=range]::-webkit-slider-runnable-track{background:none}
+.dual input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--c5);border:3px solid #fff;box-shadow:0 0 0 1px var(--c5);margin-top:-9px;cursor:pointer}
+.dual input[type=range]::-moz-range-thumb{pointer-events:auto;width:16px;height:16px;border-radius:50%;background:var(--c5);border:3px solid #fff;box-shadow:0 0 0 1px var(--c5);cursor:pointer}
+.dual input[type=range]::-moz-range-track{height:4px;background:var(--line)}
+.cz-sitios{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin:12px 0 10px}
+.cz-sitios button{display:grid;gap:0;justify-items:center;background:#fff;border:1px solid var(--line);border-top:3px solid var(--ok);padding:7px 4px;cursor:pointer;font:400 11px Montserrat,sans-serif;color:var(--txt2)}
+.cz-sitios button b{font-size:16px;color:var(--c6);font-weight:600}
+.cz-sitios button em{font-style:normal;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em}
+.cz-sitios button:hover:not(:disabled){border-color:var(--c5);border-top-color:var(--c5)}
+.cz-sitios button.on{background:var(--c5);border-color:var(--c5);color:#fff}.cz-sitios button.on b{color:#fff}
+.cz-sitios button.reservado{border-top-color:var(--warm)}.cz-sitios button.vendido{border-top-color:var(--mut)}
+.cz-sitios button:disabled{opacity:.5;cursor:not-allowed;background:#f7f7f5}
+.cz-selw{font-size:12px;color:var(--mut);display:grid;gap:3px}
+.cz-formas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cz-formas button{background:#fff;border:1px solid var(--line);padding:12px 10px;text-align:left;cursor:pointer;display:grid;gap:2px;font:400 13px Montserrat,sans-serif;color:var(--c6)}
+.cz-formas button small{color:var(--mut);font-size:11px}
+.cz-formas button.on{border-color:var(--c5);box-shadow:inset 0 0 0 1px var(--c5);background:#f1f6fa}
+.cz-formas button.on b{color:var(--c5)}
+.cz-mas{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.cz-mas summary{cursor:pointer;font-size:12px;color:var(--txt2)}
+.cz-mas .f2{margin-top:10px}
+.cz-out{background:#fff;padding:18px;position:sticky;top:12px;border-top:3px solid var(--c5)}
+.cz-empty{padding:30px 6px;text-align:center;color:var(--mut)}.cz-empty b{font-family:Belleza,Montserrat,sans-serif;font-size:20px;color:var(--c6);font-weight:400}
+.cz-sh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+.cz-sh small{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.cz-sh h3{margin:0;font:400 26px Belleza,Montserrat,sans-serif}
+.cz-r{display:grid;grid-template-columns:1fr auto;column-gap:10px;padding:6px 0;border-bottom:1px solid #f0ede5;font-size:13px}
+.cz-r span{color:var(--txt2)}.cz-r b{text-align:right;font-weight:600}.cz-r small{grid-column:1/-1;text-align:right;color:var(--mut);font-size:11.5px}
+.cz-r.tach b{text-decoration:line-through;color:var(--mut);font-weight:400}
+.cz-r.fin b{color:var(--c4);font-size:16px}
+.cz-r.ok b{color:var(--ok)}
+.cz-r.big{background:#f1f6fa;margin:6px -10px;padding:12px 10px;border:0}
+.cz-r.big b{font-size:24px;color:var(--c5);font-weight:600}.cz-r.big small{font-size:13px;color:var(--c6)}
+.cz-forma{margin-top:12px}.cz-forma h5{margin:0 0 4px;font:400 11px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--c5)}
+.cz-cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px}
+.cz-cmp button{background:var(--bg);border:1px solid transparent;padding:8px 6px;cursor:pointer;display:grid;gap:2px;text-align:center;font:400 12px Montserrat,sans-serif;color:var(--c6)}
+.cz-cmp button small{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.cz-cmp button.on{border-color:var(--c5);background:#fff}
+.cz-warn{background:#fdf0d9;color:#7a5010;font-size:12px;padding:8px 10px;margin:10px 0 0}
+.cz-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.cz-cli{flex:1 1 220px}
+.cz-tit{font:400 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--c8);margin:8px 0 10px}
+.cotz.ro .cz-step{opacity:.85}
+dialog .cotz{margin-bottom:12px}dialog .cz-step{border:1px solid var(--line)}dialog .cz-out{border:1px solid var(--line);border-top:3px solid var(--c5)}
+.qcli{margin-bottom:8px}
+@media (max-width:900px){.cotz{grid-template-columns:1fr}.cz-out{position:static}}
+@media (max-width:560px){.cz-formas{grid-template-columns:1fr}.cz-step{padding:14px 12px}.cz-sitios{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}}

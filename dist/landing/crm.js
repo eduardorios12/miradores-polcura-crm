@@ -395,16 +395,154 @@
   }
 
   // ---------- cotizaciones ----------
+  // Arriba, el cotizador (elegir sitio → forma de pago → descuentos y pie, con el resultado al instante).
+  // Abajo, las cotizaciones guardadas con sus filtros.
+  let CZ = null; // estado del cotizador de la pestaña (sobrevive a los refrescos de pantalla)
   function cotizaciones(m) {
     const f = F.cot || '';
     const Q = S.quotes.filter(q => !f || q.estado === f).slice().sort((a, b) => b.creado.localeCompare(a.creado));
     const sum = e => S.quotes.filter(q => e.indexOf(q.estado) > -1);
-    const sit = S.config.sitios;
-    m.innerHTML = '<p class="ufhoy">' + ufTxt() + ' · los valores en pesos son referenciales</p><div class="sitios">' + sit.filter(s => s.estado !== 'bloqueado').map(s => { const l = s.lead_id && byId(s.lead_id); return '<div class="sitio ' + s.estado + '"><b>Sitio ' + esc(s.id) + '</b><small>' + esc(s.sector) + ' · ' + nf(s.m2, 0) + ' m²</small><strong>' + fUF(s.uf) + '</strong><small>≈ ' + fM(s.uf * S.config.pago.uf) + '</small><span class="st">' + SE[s.estado] + (l ? ' · ' + esc(l.nombre) : '') + '</span><small>' + S.quotes.filter(q => q.sitio_id === s.id && ['enviada', 'vista', 'aceptada'].indexOf(q.estado) > -1).length + ' cotizaciones activas</small></div>'; }).join('') + '</div>' +
-      '<div class="tools">' + seg('cot', [['', 'Todas (' + S.quotes.length + ')'], ['borrador', 'Borradores'], ['por_aprobar', 'Por aprobar (' + sum(['por_aprobar']).length + ')'], ['enviada', 'Enviadas'], ['vista', 'Vistas'], ['aceptada', 'Aceptadas'], ['rechazada', 'Rechazadas'], ['vencida', 'Vencidas']], f) + '<span class="grow"></span><span class="hint">Para cotizar, abre la ficha del cliente y toca «Cotizar».</span></div>' +
-      '<div class="tablewrap"><table class="tbl"><thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Sitio</th><th>Precio</th><th>Dcto. contado</th><th>Estado</th><th>Vistas</th><th>Vence</th><th>Ejecutivo</th></tr></thead><tbody>' +
-      (Q.map(q => '<tr data-quote="' + q.id + '"><td><b>' + esc(q.num) + '</b></td><td>' + fdate(q.fecha) + '</td><td>' + esc(q.cliente.nombre + ' ' + q.cliente.apellido) + '</td><td>' + esc(q.sitio_id) + '</td><td>' + fUF(q.precio_uf) + '</td><td>' + q.cond.dcto + '%</td><td><span class="qe ' + q.estado + '">' + QE[q.estado] + '</span></td><td>' + ((q.vistas || []).length || '—') + '</td><td>' + fdate(q.vence) + '</td><td>' + esc(q.ejecutivo.nombre) + '</td></tr>').join('') || '<tr><td colspan="10" class="empty">Todavía no hay cotizaciones</td></tr>') + '</tbody></table></div>';
+    if (!CZ) CZ = cotEstado(null, null);
+    m.innerHTML = (can('cotizar') ? '<div id="czv"></div>' : '') +
+      '<h3 class="cz-tit">Cotizaciones guardadas</h3>' +
+      '<div class="tools">' + seg('cot', [['', 'Todas (' + S.quotes.length + ')'], ['borrador', 'Borradores'], ['por_aprobar', 'Por aprobar (' + sum(['por_aprobar']).length + ')'], ['enviada', 'Enviadas'], ['vista', 'Vistas'], ['aceptada', 'Aceptadas'], ['rechazada', 'Rechazadas'], ['vencida', 'Vencidas']], f) + '</div>' +
+      '<div class="tablewrap"><table class="tbl"><thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Sitio</th><th>Precio</th><th>Pago</th><th>Estado</th><th>Vistas</th><th>Vence</th><th>Ejecutivo</th></tr></thead><tbody>' +
+      (Q.map(q => '<tr data-quote="' + q.id + '"><td><b>' + esc(q.num) + '</b></td><td>' + fdate(q.fecha) + '</td><td>' + esc(q.cliente.nombre + ' ' + q.cliente.apellido) + '</td><td>' + esc(q.sitio_id) + '</td><td>' + fUF(q.precio_uf) + (q.sitio && q.sitio.uf > q.precio_uf ? '<br><small>lista ' + fUF(q.sitio.uf) + '</small>' : '') + '</td><td>' + (FORMA[q.cond.forma] || 'Todas') + (q.cond.dcto ? '<br><small>contado −' + n1(q.cond.dcto) + '%</small>' : '') + '</td><td><span class="qe ' + q.estado + '">' + QE[q.estado] + '</span></td><td>' + ((q.vistas || []).length || '—') + '</td><td>' + fdate(q.vence) + '</td><td>' + esc(q.ejecutivo.nombre) + '</td></tr>').join('') || '<tr><td colspan="10" class="empty">Todavía no hay cotizaciones</td></tr>') + '</tbody></table></div>';
     bindSeg(m);
+    if (can('cotizar')) cotizador($('#czv', m), CZ, { editable: true, picker: true });
+  }
+
+  // ---------- cotizador (se usa en la pestaña Cotizaciones y en la ficha «Cotizar») ----------
+  const FORMA = { contado: 'Contado', directo: 'Crédito directo', hipotecario: 'Crédito hipotecario' };
+  const r2 = v => Math.round(v * 100) / 100, n1 = v => Number(v || 0).toLocaleString('es-CL', { maximumFractionDigits: 1 });
+  const DTOPE = () => +S.config.pago.dctoTope || 10; // tope de los deslizadores de descuento · PROPUESTA, la gerencia define el rango
+  function cotEstado(q, lead) {
+    const P = S.config.pago, c = q ? q.cond : P;
+    const disp = s => s && s.estado === 'disponible';
+    const sid = q ? q.sitio_id : (lead && disp(S.config.sitios.find(s => s.id === lead.sitio)) ? lead.sitio : '');
+    const lista = q ? ((q.sitio && q.sitio.uf) || q.precio_uf) : 0;
+    const fLead = lead && { contado: 'contado', credito_hipotecario: 'hipotecario', financiamiento_directo: 'directo' }[lead.pago];
+    return {
+      sitio: sid, tramo: ((S.config.sitios.find(s => s.id === sid) || {}).sector) || '', min: 0, max: 0, todos: false, forma: (q && c.forma) || fLead || 'directo',
+      dLista: q && lista > q.precio_uf ? r2((1 - q.precio_uf / lista) * 100) : 0,
+      dcto: +c.dcto || 0, pieDir: +c.pieDir || 20, cuotasDir: +c.cuotasDir || 48, tasaDir: +c.tasaDir || 0,
+      pieHip: +c.pieHip || 20, aniosHip: +c.aniosHip || 20, tasaHip: +c.tasaHip || 0,
+      reserva: +c.reserva || 0, validez: +c.validez || 15, uf: +c.uf || P.uf, borrador: !!c.borrador, cli: '',
+    };
+  }
+  function cotCalc(st) {
+    const s = S.config.sitios.find(x => x.id === st.sitio); if (!s) return null;
+    const lista = s.uf, precio = r2(lista * (1 - st.dLista / 100));
+    const contado = precio * (1 - st.dcto / 100);
+    const pieD = precio * st.pieDir / 100, capD = precio - pieD, cuoD = cuota(capD, st.tasaDir, st.cuotasDir);
+    const pieH = precio * st.pieHip / 100, credH = precio - pieH, divH = cuota(credH, st.tasaHip, st.aniosHip * 12);
+    return { s, lista, precio, contado, pieD, capD, cuoD, totD: cuoD * st.cuotasDir, intD: cuoD * st.cuotasDir - capD, pieH, credH, divH };
+  }
+  const czAprob = st => !can('aprobar') && (st.dLista > (+S.config.pago.dctoMaxVendedor || 0) + 0.01 || st.dcto > (+S.config.pago.dctoMaxVendedor || 0) + 1e-9);
+  function cotizador(root, st, o) {
+    const P = S.config.pago, dis = o.editable ? '' : ' disabled';
+    const vend = S.config.sitios.filter(s => s.estado !== 'bloqueado' && s.uf);
+    const lo = Math.floor(Math.min.apply(null, vend.map(s => s.uf)) / 10) * 10, hi = Math.ceil(Math.max.apply(null, vend.map(s => s.uf)) / 10) * 10;
+    if (!st.min || st.min < lo) st.min = lo; if (!st.max || st.max > hi) st.max = hi;
+    const tramos = Array.from(new Set(vend.slice().sort((a, b) => a.uf - b.uf).map(s => s.sector)));
+    const sl = (k, label, min, max, step, suf, quick) => '<div class="cz-sl"><div class="cz-slh"><span>' + label + '</span><output data-o="' + k + '"></output></div>' +
+      '<input type="range" data-z="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + st[k] + '"' + dis + '>' +
+      (quick ? '<div class="cz-q">' + quick.map(v => '<button type="button" data-zq="' + k + '" data-v="' + v + '"' + dis + '>' + n1(v) + suf + '</button>').join('') + '</div>' : '') + '</div>';
+    const opts = (k, label, vals, suf) => '<div class="cz-sl"><div class="cz-slh"><span>' + label + '</span></div><div class="cz-q big">' + vals.map(v => '<button type="button" data-zq="' + k + '" data-v="' + v + '"' + dis + '>' + v + suf + '</button>').join('') + '</div></div>';
+    const numf = (k, label, step) => '<label>' + label + '<input type="number" step="' + (step || 'any') + '" data-z="' + k + '" value="' + esc(st[k]) + '"' + dis + '></label>';
+    root.innerHTML = '<div class="cotz' + (o.editable ? '' : ' ro') + '"><div class="cz-in">' +
+      '<section class="cz-step"><h4><i>1</i>Elige el sitio</h4>' +
+        '<div class="cz-f"><div class="cz-q tr">' + [['', 'Todos']].concat(tramos.map(t => [t, t])).map(t => '<button type="button" data-zt="' + esc(t[0]) + '"' + dis + '>' + esc(t[1]) + '</button>').join('') + '</div>' +
+        '<label class="cz-chk"><input type="checkbox" data-z="todos"' + (st.todos ? ' checked' : '') + dis + '> Ver reservados y vendidos</label></div>' +
+        '<div class="cz-sl"><div class="cz-slh"><span>Rango de precio</span><output data-o="rango"></output></div><div class="dual"><input type="range" data-z="min" min="' + lo + '" max="' + hi + '" step="10" value="' + st.min + '"' + dis + '><input type="range" data-z="max" min="' + lo + '" max="' + hi + '" step="10" value="' + st.max + '"' + dis + '></div></div>' +
+        '<div class="cz-sitios" data-o="sitios"></div>' +
+        '<label class="cz-selw">o búscalo en la lista<select data-z="sitio"' + dis + '><option value="">Elige un sitio…</option>' + S.config.sitios.filter(s => s.estado !== 'bloqueado').map(s => '<option value="' + esc(s.id) + '"' + (s.id === st.sitio ? ' selected' : '') + '>Sitio ' + esc(s.id) + ' · ' + fUF(s.uf) + ' · ' + esc(s.sector) + (s.estado !== 'disponible' ? ' · ' + SE[s.estado] : '') + '</option>').join('') + '</select></label>' +
+      '</section>' +
+      '<section class="cz-step"><h4><i>2</i>¿Cómo paga?</h4><div class="cz-formas">' +
+        [['contado', 'Contado', 'Sin crédito'], ['directo', 'Crédito directo', 'Pie + ' + st.cuotasDir + ' cuotas en UF'], ['hipotecario', 'Crédito hipotecario', 'Pie + banco']].map(x => '<button type="button" data-zf="' + x[0] + '"' + dis + '><b>' + x[1] + '</b><small' + (x[0] === 'directo' ? ' data-o="sub"' : '') + '>' + x[2] + '</small></button>').join('') + '</div></section>' +
+      '<section class="cz-step"><h4><i>3</i>Descuentos y pie</h4>' +
+        sl('dLista', 'Descuento sobre precio lista', 0, DTOPE(), 0.5, '%', [0, 2, 3, 5, 8, 10].filter(v => v <= DTOPE())) +
+        '<div data-fz="contado">' + sl('dcto', 'Descuento por pago contado', 0, DTOPE(), 0.5, '%', [0, 3, 5, 8, 10].filter(v => v <= DTOPE())) + '</div>' +
+        '<div data-fz="directo">' + sl('pieDir', 'Pie', 10, 60, 5, '%', [20, 30, 40, 50]) + opts('cuotasDir', 'Número de cuotas', [12, 24, 36, 48], '') + '</div>' +
+        '<div data-fz="hipotecario">' + sl('pieHip', 'Pie', 10, 50, 5, '%', [10, 20, 30]) + opts('aniosHip', 'Plazo del crédito', [10, 15, 20, 25, 30], ' años') + '</div>' +
+        '<details class="cz-mas"><summary>Más ajustes: tasas, reserva, validez y UF</summary><div class="f2">' +
+          numf('tasaDir', 'Tasa crédito directo (% anual)') + numf('tasaHip', 'Tasa hipotecaria referencial (%)') + numf('reserva', 'Reserva (UF)') + numf('validez', 'Validez (días)', 1) + numf('uf', 'Valor UF ($)') +
+          '<label class="chkl"><input type="checkbox" data-z="borrador"' + (st.borrador ? ' checked' : '') + dis + '> Marcar «condiciones por confirmar»</label></div></details>' +
+      '</section></div>' +
+      '<aside class="cz-out" data-o="out"></aside></div>';
+
+    const out = $('[data-o=out]', root);
+    const paint = () => {
+      const x = cotCalc(st), maxV = +P.dctoMaxVendedor || 0;
+      // sitios
+      const vis = vend.filter(s => (st.todos || s.estado === 'disponible' || s.id === st.sitio) && (!st.tramo || s.sector === st.tramo || s.id === st.sitio) && ((s.uf >= st.min && s.uf <= st.max) || s.id === st.sitio));
+      $('[data-o=sitios]', root).innerHTML = vis.length ? vis.map(s => '<button type="button" data-zs="' + esc(s.id) + '" class="' + s.estado + (s.id === st.sitio ? ' on' : '') + '"' + (o.editable && s.estado === 'disponible' ? '' : (s.id === st.sitio ? '' : ' disabled')) + '><b>' + esc(s.id) + '</b><span>' + nf(s.uf) + '</span>' + (s.estado !== 'disponible' ? '<em>' + SE[s.estado] + '</em>' : '') + '</button>').join('') : '<p class="empty">Ningún sitio en ese rango</p>';
+      $('[data-o=rango]', root).textContent = fUF(st.min) + ' a ' + fUF(st.max) + ' · ' + vis.filter(s => s.estado === 'disponible').length + ' disponibles';
+      $$('[data-zt]', root).forEach(b => b.classList.toggle('on', b.dataset.zt === st.tramo));
+      $$('[data-zf]', root).forEach(b => b.classList.toggle('on', b.dataset.zf === st.forma));
+      $$('[data-fz]', root).forEach(d => d.hidden = d.dataset.fz !== st.forma);
+      $$('[data-zq]', root).forEach(b => b.classList.toggle('on', +b.dataset.v === +st[b.dataset.zq]));
+      $$('input[type=range][data-z]', root).forEach(i => { if (+i.value !== +st[i.dataset.z]) i.value = st[i.dataset.z]; });
+      const sel = $('select[data-z=sitio]', root); if (sel.value !== st.sitio) sel.value = st.sitio;
+      $('[data-o=sub]', root).textContent = 'Pie + ' + st.cuotasDir + ' cuotas en UF';
+      const lbl = { dLista: n1(st.dLista) + '%' + (x && st.dLista ? ' · −' + fUF(x.lista - x.precio, 2) : ''), dcto: n1(st.dcto) + '%' + (x && st.dcto ? ' · −' + fUF(x.precio - x.contado, 2) : ''), pieDir: nf(st.pieDir) + '%' + (x ? ' · ' + fUF(x.pieD, 2) : ''), pieHip: nf(st.pieHip) + '%' + (x ? ' · ' + fUF(x.pieH, 2) : '') };
+      Object.keys(lbl).forEach(k => { const e = $('[data-o=' + k + ']', root); if (e) { e.textContent = lbl[k]; e.className = (k === 'dLista' || k === 'dcto') && st[k] > maxV && !can('aprobar') ? 'warn' : ''; } });
+      // resultado
+      if (!x) { out.innerHTML = '<div class="cz-empty"><b>Elige un sitio</b><p>Toca un sitio de la lista o búscalo en el menú. El resultado aparece aquí al instante, en UF y en pesos.</p></div>'; return; }
+      const u = st.uf, $c = v => fCLP(v * u), fila = (t, a, b, cls) => '<div class="cz-r' + (cls ? ' ' + cls : '') + '"><span>' + t + '</span><b>' + a + '</b><small>' + (b || '') + '</small></div>';
+      let big = '';
+      if (st.forma === 'contado') big = fila('Paga al contado', fUF(x.contado, 2), $c(x.contado), 'big') + fila('Reserva (se descuenta)', fUF(st.reserva), $c(st.reserva)) + fila('Saldo a la escritura', fUF(x.contado - st.reserva, 2), $c(x.contado - st.reserva)) + (x.lista - x.contado > 0.005 ? fila('Ahorro total vs. lista', fUF(x.lista - x.contado, 2), $c(x.lista - x.contado), 'ok') : '');
+      if (st.forma === 'directo') big = fila(st.cuotasDir + ' cuotas mensuales de', fUF(x.cuoD, 2), '≈ ' + $c(x.cuoD) + ' al mes', 'big') + fila('Pie ' + nf(st.pieDir) + '% (incluye reserva de ' + fUF(st.reserva) + ')', fUF(x.pieD, 2), $c(x.pieD)) + fila('Saldo financiado', fUF(x.capD, 2), $c(x.capD)) + fila('Total de las cuotas', fUF(x.totD, 2), 'intereses ' + fUF(x.intD, 2) + ' · tasa ' + nf(st.tasaDir, 2) + '%');
+      if (st.forma === 'hipotecario') big = fila('Dividendo aprox. (' + st.aniosHip + ' años)', fUF(x.divH, 2), '≈ ' + $c(x.divH) + ' al mes', 'big') + fila('Pie ' + nf(st.pieHip) + '% (incluye reserva de ' + fUF(st.reserva) + ')', fUF(x.pieH, 2), $c(x.pieH)) + fila('Crédito del banco', fUF(x.credH, 2), $c(x.credH) + ' · tasa ref. ' + nf(st.tasaHip, 2) + '%');
+      out.innerHTML = '<div class="cz-sh"><div><small>' + esc(x.s.sector) + ' · ' + nf(x.s.m2) + ' m²</small><h3>Sitio ' + esc(x.s.id) + '</h3></div><span class="qe ' + (x.s.estado === 'disponible' ? 'aceptada' : 'vencida') + '">' + SE[x.s.estado] + '</span></div>' +
+        '<div class="cz-pr">' + fila('Precio lista', fUF(x.lista), $c(x.lista), st.dLista ? 'tach' : '') + (st.dLista ? fila('Descuento ' + n1(st.dLista) + '%', '− ' + fUF(x.lista - x.precio, 2), '− ' + $c(x.lista - x.precio)) + fila('Precio con descuento', fUF(x.precio, 2), $c(x.precio), 'fin') : '') + '</div>' +
+        '<div class="cz-forma"><h5>' + FORMA[st.forma] + '</h5>' + big + '</div>' +
+        '<div class="cz-cmp">' + [['contado', 'Contado', fUF(x.contado, 0)], ['directo', 'Directo', fUF(x.cuoD, 1) + '/mes'], ['hipotecario', 'Hipotecario', fUF(x.divH, 1) + '/mes']].map(c => '<button type="button" data-zf="' + c[0] + '" class="' + (c[0] === st.forma ? 'on' : '') + '"' + dis + '><small>' + c[1] + '</small><b>' + c[2] + '</b></button>').join('') + '</div>' +
+        (czAprob(st) ? '<p class="cz-warn">Con descuento ' + (maxV ? 'sobre ' + n1(maxV) + '%' : '') + ' la cotización queda «por aprobar» por jefatura antes de enviarse.</p>' : '') +
+        '<p class="hint">UF usada: $' + nf(u, 2) + (u === S.config.pago.uf ? ' (' + ufTxt().split(':')[0] + ')' : '') + '. Pesos referenciales: cada pago se hace a la UF del día de pago. ' + (st.forma === 'hipotecario' ? 'El dividendo lo fija el banco. ' : '') + (st.borrador ? 'Condiciones marcadas «por confirmar».' : '') + '</p>' +
+        '<div class="cz-act"><button type="button" class="btn sm line" data-za="copiar">Copiar para WhatsApp</button>' + (o.picker ? '<span class="cz-cli"><input list="czL" data-z="cli" placeholder="Cliente: escribe nombre o teléfono" value="' + esc(st.cli) + '"><datalist id="czL">' + S.leads.filter(activo).map(l => '<option value="' + esc(l.nombre + ' · ' + (l.telefono || l.email || '')) + '">').join('') + '</datalist></span><button type="button" class="btn sm" data-za="crear">Crear cotización</button>' : '') + '</div>';
+      $$('[data-zf]', out).forEach(b => b.onclick = () => { st.forma = b.dataset.zf; paint(); });
+      $('[data-za=copiar]', out).onclick = () => {
+        const t = 'Sitio ' + x.s.id + ' de ' + PRY().nombre + ' (' + nf(x.s.m2) + ' m²): ' + (st.dLista ? 'precio lista ' + fUF(x.lista) + ', con ' + n1(st.dLista) + '% de descuento queda en ' : '') + fUF(x.precio, 2) + ' (' + $c(x.precio) + ' con la UF de hoy).\n' +
+          (st.forma === 'contado' ? 'Pagando al contado' + (st.dcto ? ' (' + n1(st.dcto) + '% de descuento)' : '') + ': ' + fUF(x.contado, 2) + ' (' + $c(x.contado) + ').\n' : '') +
+          (st.forma === 'directo' ? 'Pie ' + nf(st.pieDir) + '%: ' + fUF(x.pieD, 2) + ' (' + $c(x.pieD) + ').\n' + st.cuotasDir + ' cuotas mensuales de ' + fUF(x.cuoD, 2) + ' (unos ' + $c(x.cuoD) + ' al mes), tasa anual ' + nf(st.tasaDir, 2) + '%.\n' : '') +
+          (st.forma === 'hipotecario' ? 'Pie ' + nf(st.pieHip) + '%: ' + fUF(x.pieH, 2) + ' (' + $c(x.pieH) + '). Crédito hipotecario por ' + fUF(x.credH, 2) + ', dividendo aprox. ' + fUF(x.divH, 2) + ' (unos ' + $c(x.divH) + ' al mes, ' + st.aniosHip + ' años; lo fija el banco).\n' : '') +
+          'Reserva: ' + fUF(st.reserva) + '. Los pagos se hacen en pesos al valor de la UF de cada fecha. Simulación referencial.';
+        (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copiado: pégalo en WhatsApp'), () => { prompt('Copia el texto:', t); });
+      };
+      const cr = $('[data-za=crear]', out); if (cr) cr.onclick = () => {
+        const l = S.leads.find(l => (l.nombre + ' · ' + (l.telefono || l.email || '')) === st.cli) || S.leads.find(l => st.cli && l.nombre.toLowerCase() === st.cli.trim().toLowerCase());
+        if (!l) { toast('Elige al cliente de la lista (si es nuevo, créalo con «+ Lead»)'); const i = $('[data-z=cli]', out); if (i) i.focus(); return; }
+        const p = (l.nombre || '').split(' ');
+        cr.disabled = true;
+        api('quote_save', Object.assign(czPayload(st), { lead_id: l.id, fecha: today(), cliente: { nombre: p[0] || '', apellido: p.slice(1).join(' '), rut: l.rut || '', tel: l.telefono || '', mail: l.email || '' } }))
+          .then(r => { cr.disabled = false; if (!r.ok) return toast(r.error || 'No se pudo guardar'); merge(r); st.cli = ''; toast(r.quote.estado === 'por_aprobar' ? 'Guardada: espera aprobación de jefatura' : 'Cotización ' + r.quote.num + ' lista para enviar'); quoteModal(r.quote, r.lead); });
+      };
+      const ci = $('[data-z=cli]', out); if (ci) ci.oninput = () => { st.cli = ci.value; };
+    };
+    if (!o.editable) { paint(); return; }
+    root.addEventListener('input', e => {
+      const k = e.target.dataset.z; if (!k || k === 'cli') return;
+      if (k === 'todos' || k === 'borrador') st[k] = e.target.checked;
+      else if (k === 'sitio') st.sitio = e.target.value;
+      else st[k] = +e.target.value || 0;
+      if (k === 'min' && st.min > st.max) st.max = st.min;
+      if (k === 'max' && st.max < st.min) st.min = st.max;
+      paint();
+    });
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || b.disabled || !root.contains(b)) return;
+      if (b.dataset.zs != null) { st.sitio = b.dataset.zs; paint(); if (matchMedia('(max-width: 900px)').matches) out.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else if (b.dataset.zt != null) { st.tramo = b.dataset.zt; paint(); }
+      else if (b.dataset.zq) { st[b.dataset.zq] = +b.dataset.v; paint(); }
+      else if (b.dataset.zf && !out.contains(b)) { st.forma = b.dataset.zf; paint(); }
+    });
+    paint();
+  }
+  // Lo que se guarda: precio con descuento (o vacío = precio lista) y las condiciones con la forma de pago elegida.
+  function czPayload(st) {
+    const x = cotCalc(st);
+    return { sitio_id: st.sitio, precio_uf: x && st.dLista ? x.precio : '', cond: { uf: st.uf, validez: st.validez, reserva: st.reserva, dcto: st.dcto, pieHip: st.pieHip, tasaHip: st.tasaHip, aniosHip: st.aniosHip, pieDir: st.pieDir, cuotasDir: st.cuotasDir, tasaDir: st.tasaDir, borrador: st.borrador, forma: st.forma } };
   }
 
   // ---------- simulador de crédito (UF ↔ pesos con la UF del día) ----------
@@ -461,25 +599,19 @@
   }
   const qLink = (q, interno) => location.origin + '/cotizacion?n=' + q.id + '&k=' + q.token + (interno ? '&i=1' : '');
   function cuota(P, tasa, n) { const r = Math.pow(1 + tasa / 100, 1 / 12) - 1; if (!n) return 0; return r === 0 ? P / n : P * r / (1 - Math.pow(1 + r, -n)); }
-  function quoteModal(q, lead) {
+  // base: al crear una «Nueva versión», la cotización anterior de la que se copian sitio, condiciones y cliente.
+  function quoteModal(q, lead, base) {
     lead = lead || (q && byId(q.lead_id)); if (!lead) return toast('No tienes acceso a ese cliente');
     const editable = !q || ['borrador', 'por_aprobar'].indexOf(q.estado) > -1;
-    const P = S.config.pago, c = q ? q.cond : P;
     const parts = (lead.nombre || '').split(' ');
-    const cli = q ? q.cliente : { nombre: parts[0] || '', apellido: parts.slice(1).join(' '), rut: lead.rut || '', tel: lead.telefono || '', mail: lead.email || '' };
-    const sitioSel = q ? q.sitio_id : (lead.sitio && S.config.sitios.some(s => s.id === lead.sitio) ? lead.sitio : (S.config.sitios.find(s => s.estado === 'disponible') || {}).id);
-    const fld = (n, l, v, t, cls) => '<label>' + l + '<input name="' + n + '" value="' + esc(v == null ? '' : v) + '"' + (t ? ' type="' + t + '" step="any"' : '') + (editable ? '' : ' disabled') + (cls ? ' class="' + cls + '"' : '') + '></label>';
-    const d = modal('<h2>' + (q ? 'Cotización ' + esc(q.num) + ' <span class="qe ' + q.estado + '">' + QE[q.estado] + '</span>' : 'Nueva cotización') + '</h2><p class="hint">' + esc(lead.nombre) + ' · una cotización por sitio, 2 páginas A4.' + (q && q.vistas && q.vistas.length ? ' El cliente la abrió ' + q.vistas.length + ' vez/veces, la última ' + fdate(q.vistas[q.vistas.length - 1]) + '.' : '') + '</p>' +
-      '<form id="qf"><div class="qgrid"><div>' +
-      '<h4>Sitio</h4><div class="lotes">' + S.config.sitios.map(s => '<label class="' + s.estado + '"><input type="radio" name="sitio_id" value="' + s.id + '"' + (s.id === sitioSel ? ' checked' : '') + (editable ? '' : ' disabled') + '> <b>' + s.id + '</b> <span>' + esc(s.sector) + ' · ' + nf(s.m2) + ' m²</span><span>' + fUF(s.uf) + '</span><em>' + SE[s.estado] + '</em></label>').join('') + '</div>' +
-      '<h4>Cliente</h4><div class="f2">' + fld('c_nombre', 'Nombre', cli.nombre) + fld('c_apellido', 'Apellido', cli.apellido) + fld('c_rut', 'RUT', cli.rut) + fld('c_tel', 'Teléfono', cli.tel) + fld('c_mail', 'Email', cli.mail) + fld('fecha', 'Fecha', q ? q.fecha : today(), 'date') + '</div>' +
-      '</div><div>' +
-      '<h4>Precio y condiciones</h4><div class="f2">' + fld('precio_uf', 'Precio lista (UF)', q ? q.precio_uf : '', 'number') + fld('uf', 'Valor UF ($)', c.uf, 'number') + fld('validez', 'Validez (días)', c.validez, 'number') + fld('reserva', 'Reserva (UF)', c.reserva, 'number', 'sup') +
-      fld('dcto', 'Dcto. contado (%)', c.dcto, 'number', 'sup') + fld('pieHip', 'Pie hipotecario (%)', c.pieHip, 'number', 'sup') + fld('tasaHip', 'Tasa hipotecaria (%)', c.tasaHip, 'number', 'sup') + fld('aniosHip', 'Plazo hipotecario (años)', c.aniosHip, 'number', 'sup') +
-      fld('pieDir', 'Pie crédito directo (%)', c.pieDir, 'number', 'sup') + fld('cuotasDir', 'Cuotas crédito directo', c.cuotasDir, 'number', 'sup') + fld('tasaDir', 'Tasa crédito directo (%)', c.tasaDir, 'number', 'sup') + '<label class="chkl"><input type="checkbox" name="borrador"' + (c.borrador ? ' checked' : '') + (editable ? '' : ' disabled') + '> Marcar «condiciones por confirmar»</label></div>' +
-      '<p class="hint">' + (can('aprobar') ? '' : 'Un descuento sobre ' + P.dctoMaxVendedor + '% o un precio bajo lista queda «por aprobar» por jefatura. ') + 'Los campos con borde naranjo son condiciones propuestas que la administración debe confirmar.</p>' +
-      '<div class="qsum" id="qsum"></div></div></div>' +
-      '<label>Notas internas<textarea name="notas" rows="2"' + (editable ? '' : ' disabled') + '>' + esc(q ? q.notas : '') + '</textarea></label>' +
+    const src = q || base;
+    const cli = src ? src.cliente : { nombre: parts[0] || '', apellido: parts.slice(1).join(' '), rut: lead.rut || '', tel: lead.telefono || '', mail: lead.email || '' };
+    const st = cotEstado(src, lead);
+    const fld = (n, l, v, t) => '<label>' + l + '<input name="' + n + '" value="' + esc(v == null ? '' : v) + '"' + (t ? ' type="' + t + '"' : '') + (editable ? '' : ' disabled') + '></label>';
+    const d = modal('<h2>' + (q ? 'Cotización ' + esc(q.num) + ' <span class="qe ' + q.estado + '">' + QE[q.estado] + '</span>' : 'Cotizar a ' + esc(lead.nombre)) + '</h2><p class="hint">' + (q ? esc(lead.nombre) + ' · ' : '') + 'Una cotización por sitio, 2 páginas A4.' + (q && q.vistas && q.vistas.length ? ' El cliente la abrió ' + q.vistas.length + ' vez/veces, la última ' + fdate(q.vistas[q.vistas.length - 1]) + '.' : '') + '</p>' +
+      '<form id="qf"><div id="qcz"></div>' +
+      '<details class="cz-mas qcli"' + (cli.nombre && cli.tel ? '' : ' open') + '><summary>Datos del cliente: ' + esc((cli.nombre + ' ' + cli.apellido).trim() || 'sin nombre') + (cli.rut ? ' · RUT ' + esc(cli.rut) : ' · sin RUT') + '</summary><div class="f2">' + fld('c_nombre', 'Nombre', cli.nombre) + fld('c_apellido', 'Apellido', cli.apellido) + fld('c_rut', 'RUT', cli.rut) + fld('c_tel', 'Teléfono', cli.tel) + fld('c_mail', 'Email', cli.mail) + fld('fecha', 'Fecha', q ? q.fecha : today(), 'date') + '</div>' +
+      '<label>Notas internas<textarea name="notas" rows="2"' + (editable ? '' : ' disabled') + '>' + esc(src ? src.notas : '') + '</textarea></label></details>' +
       '<div class="row qact">' + (editable ? '<button class="btn" type="submit">' + (q ? 'Guardar cambios' : 'Crear cotización') + '</button>' : '') +
       (q ? '<a class="btn line" target="_blank" rel="noopener" href="' + qLink(q, true) + '">Ver / imprimir PDF</a>' : '') +
       (q && q.estado === 'por_aprobar' && can('aprobar') ? '<button class="btn dark" type="button" data-qs="borrador">Aprobar</button>' : '') +
@@ -489,29 +621,21 @@
       (q && ['anulada', 'aceptada'].indexOf(q.estado) === -1 ? '<button class="lnk" type="button" data-qs="anulada">Anular</button>' : '') +
       (q && !editable ? '<button class="btn line" type="button" id="qcopy">Nueva versión</button>' : '') + '</div></form>' +
       (q ? '<details class="qh"><summary>Historial de la cotización</summary><ul class="hist">' + q.historial.slice().reverse().map(h => '<li>' + esc(h.txt) + '<small>' + fdate(h.t) + '</small></li>').join('') + '</ul></details>' : ''), true);
+    cotizador($('#qcz', d), st, { editable });
     const form = $('#qf', d);
     const val = n => form.elements[n] ? form.elements[n].value : '';
-    function sumario() {
-      const s = S.config.sitios.find(x => x.id === (form.querySelector('[name=sitio_id]:checked') || {}).value); if (!s) return;
-      const pr = +val('precio_uf') || s.uf, uf = +val('uf') || 0, n = +val('aniosHip') * 12, nd = +val('cuotasDir');
-      const cont = pr * (1 - (+val('dcto') || 0) / 100), pieH = pr * (+val('pieHip') || 0) / 100, pieD = pr * (+val('pieDir') || 0) / 100;
-      const divH = cuota(pr - pieH, +val('tasaHip') || 0, n), cuoD = cuota(pr - pieD, +val('tasaDir') || 0, nd);
-      $('#qsum').innerHTML = '<div><span>Contado</span><b>' + fUF(cont, 2) + '</b><small>' + fCLP(cont * uf) + '</small></div><div><span>Hipotecario: pie / dividendo</span><b>' + fUF(pieH, 2) + ' / ' + fUF(divH, 2) + '</b><small>' + fCLP(divH * uf) + ' al mes</small></div><div><span>Directo: pie / cuota</span><b>' + fUF(pieD, 2) + ' / ' + fUF(cuoD, 2) + '</b><small>' + nd + ' cuotas · ' + fCLP(cuoD * uf) + '</small></div>';
-      if (!val('precio_uf') && form.elements.precio_uf) form.elements.precio_uf.placeholder = s.uf;
-    }
-    form.addEventListener('input', sumario); sumario();
     form.onsubmit = e => {
       e.preventDefault();
-      const cond = {}; ['uf', 'validez', 'reserva', 'dcto', 'pieHip', 'tasaHip', 'aniosHip', 'pieDir', 'cuotasDir', 'tasaDir'].forEach(k => cond[k] = val(k)); cond.borrador = form.elements.borrador.checked;
-      const sid = (form.querySelector('[name=sitio_id]:checked') || {}).value; if (!sid) return toast('Elige un sitio');
-      api('quote_save', { id: q && q.id, lead_id: lead.id, sitio_id: sid, precio_uf: val('precio_uf'), fecha: val('fecha'), notas: val('notas'), cond, cliente: { nombre: val('c_nombre'), apellido: val('c_apellido'), rut: val('c_rut'), tel: val('c_tel'), mail: val('c_mail') } })
-        .then(r => { if (!r.ok) return toast(r.error || 'No se pudo guardar'); merge(r); toast(r.quote.estado === 'por_aprobar' ? 'Guardada: espera aprobación de jefatura' : 'Cotización ' + r.quote.num + ' guardada'); quoteModal(r.quote, r.lead); });
+      if (!st.sitio) return toast('Elige un sitio');
+      const b = $('button[type=submit]', form); if (b) b.disabled = true;
+      api('quote_save', Object.assign(czPayload(st), { id: q && q.id, lead_id: lead.id, fecha: val('fecha'), notas: val('notas'), cliente: { nombre: val('c_nombre'), apellido: val('c_apellido'), rut: val('c_rut'), tel: val('c_tel'), mail: val('c_mail') } }))
+        .then(r => { if (b) b.disabled = false; if (!r.ok) return toast(r.error || 'No se pudo guardar'); merge(r); toast(r.quote.estado === 'por_aprobar' ? 'Guardada: espera aprobación de jefatura' : 'Cotización ' + r.quote.num + ' guardada'); quoteModal(r.quote, r.lead); });
     };
     const state = (estado, via) => api('quote_state', { id: q.id, estado, via }).then(r => { if (!r.ok) return toast(r.error || 'No se pudo'); merge(r); toast('Cotización: ' + QE[r.quote.estado]); quoteModal(r.quote, r.lead); });
     $$('[data-qs]', d).forEach(b => b.onclick = () => { if (b.dataset.qs === 'anulada' && !confirm('¿Anular la cotización ' + q.num + '?')) return; state(b.dataset.qs); });
     const wa = $('#qwa', d); if (wa) { const p = S.config.plantillas.find(x => x.id === 'wa_cotizacion'); wa.href = waLink(lead, fill(p ? p.texto : '{{link_cotizacion}}', lead, q)); wa.addEventListener('click', () => setTimeout(() => state('enviada', 'WhatsApp'), 300)); }
     const ml = $('#qmail', d); if (ml) ml.onclick = () => state('enviada', 'email');
-    const cp = $('#qcopy', d); if (cp) cp.onclick = () => { const nq = JSON.parse(JSON.stringify(q)); delete nq.id; nq.estado = 'borrador'; quoteModal(null, lead); setTimeout(() => { const f = $('#qf'); Object.entries({ c_nombre: q.cliente.nombre, c_apellido: q.cliente.apellido, c_rut: q.cliente.rut, c_tel: q.cliente.tel, c_mail: q.cliente.mail, precio_uf: q.precio_uf }).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].value = v; }); Object.keys(q.cond).forEach(k => { if (f.elements[k] && k !== 'borrador') f.elements[k].value = q.cond[k]; }); const r = f.querySelector('[value="' + q.sitio_id + '"]'); if (r) r.checked = true; f.dispatchEvent(new Event('input')); }, 0); };
+    const cp = $('#qcopy', d); if (cp) cp.onclick = () => quoteModal(null, lead, q);
   }
 
   // ---------- reportes ----------
@@ -939,7 +1063,7 @@
       '<div class="card" style="margin-top:16px"><h3>Qué puede hacer cada rol</h3><div class="tablewrap"><table class="tbl perm"><thead><tr><th>Rol</th><th>Ve</th><th>Puede</th></tr></thead><tbody>' + Object.keys(S.roles).map(k => '<tr><td><b>' + S.roles[k].n + '</b></td><td>' + (S.roles[k].p.indexOf('*') > -1 || S.roles[k].p.indexOf('ver_todo') > -1 ? 'Todos los leads' : 'Solo sus leads') + '</td><td>' + esc(S.roles[k].d) + '</td></tr>').join('') + '</tbody></table></div></div>';
     if (tab === 'sitios') h += '<div class="card"><h3>Sitios, precios y disponibilidad</h3><p class="hint">Estos datos alimentan las cotizaciones y el inventario. Al aceptar una cotización el sitio pasa a Reservado, y al marcar el lead como Vendido, a Vendido.</p><div class="tablewrap"><table class="tbl edit" id="stbl"><thead><tr><th>Sitio</th><th>Sector</th><th>Superficie (m²)</th><th>Precio (UF)</th><th>Estado</th><th>Cliente</th></tr></thead><tbody>' +
       S.config.sitios.map((s, i) => '<tr data-i="' + i + '"><td><input name="id" value="' + esc(s.id) + '"></td><td><input name="sector" value="' + esc(s.sector) + '"></td><td><input name="m2" type="number" step="0.01" value="' + s.m2 + '"></td><td><input name="uf" type="number" step="1" value="' + s.uf + '"></td><td><select name="estado">' + Object.keys(SE).map(k => '<option value="' + k + '"' + (k === s.estado ? ' selected' : '') + '>' + SE[k] + '</option>').join('') + '</select></td><td>' + (s.lead_id && byId(s.lead_id) ? '<a data-lead="' + s.lead_id + '">' + esc(byId(s.lead_id).nombre) + '</a>' : '—') + '</td></tr>').join('') + '</tbody></table></div><div class="row"><button class="btn sm" id="ssave">Guardar sitios</button></div></div>';
-    if (tab === 'pago') { const P = S.config.pago; const fl = (k, l) => '<label>' + l + '<input type="number" step="any" name="' + k + '" value="' + P[k] + '"></label>'; h += '<div class="card narrow"><h3>Condiciones de pago por defecto</h3><p class="hint">Se copian a cada cotización nueva (el vendedor puede ajustarlas). Siguen siendo una propuesta hasta que la administración las confirme: desmarca «por confirmar» cuando estén validadas.</p><form id="pf" class="f2">' + fl('uf', 'Valor UF ($)') + '<label class="chkl"><input type="checkbox" name="ufAuto"' + (P.ufAuto !== false ? ' checked' : '') + '> UF del día automática (' + esc(fFecha(P.uf_fecha)) + ')</label>' + fl('validez', 'Validez (días)') + fl('reserva', 'Reserva (UF)') + fl('dcto', 'Dcto. contado (%)') + fl('pieHip', 'Pie hipotecario (%)') + fl('tasaHip', 'Tasa hipotecaria (%)') + fl('aniosHip', 'Plazo hipotecario (años)') + fl('pieDir', 'Pie crédito directo (%)') + fl('cuotasDir', 'Cuotas crédito directo') + fl('tasaDir', 'Tasa crédito directo (%)') + fl('dctoMaxVendedor', 'Dcto. máximo sin aprobación (%)') + '<label class="chkl"><input type="checkbox" name="borrador"' + (P.borrador ? ' checked' : '') + '> Condiciones por confirmar</label><button class="btn sm">Guardar</button></form></div>'; }
+    if (tab === 'pago') { const P = S.config.pago; const fl = (k, l) => '<label>' + l + '<input type="number" step="any" name="' + k + '" value="' + P[k] + '"></label>'; h += '<div class="card narrow"><h3>Condiciones de pago por defecto</h3><p class="hint">Se copian a cada cotización nueva (el vendedor puede ajustarlas). Siguen siendo una propuesta hasta que la administración las confirme: desmarca «por confirmar» cuando estén validadas.</p><form id="pf" class="f2">' + fl('uf', 'Valor UF ($)') + '<label class="chkl"><input type="checkbox" name="ufAuto"' + (P.ufAuto !== false ? ' checked' : '') + '> UF del día automática (' + esc(fFecha(P.uf_fecha)) + ')</label>' + fl('validez', 'Validez (días)') + fl('reserva', 'Reserva (UF)') + fl('dcto', 'Dcto. contado (%)') + fl('pieHip', 'Pie hipotecario (%)') + fl('tasaHip', 'Tasa hipotecaria (%)') + fl('aniosHip', 'Plazo hipotecario (años)') + fl('pieDir', 'Pie crédito directo (%)') + fl('cuotasDir', 'Cuotas crédito directo') + fl('tasaDir', 'Tasa crédito directo (%)') + fl('dctoMaxVendedor', 'Dcto. máximo sin aprobación (%)') + '<label>Tope de descuento en el cotizador (%)<input type="number" step="any" name="dctoTope" value="' + (P.dctoTope || 10) + '"></label>' + '<label class="chkl"><input type="checkbox" name="borrador"' + (P.borrador ? ' checked' : '') + '> Condiciones por confirmar</label><button class="btn sm">Guardar</button></form></div>'; }
     if (tab === 'campanas') h += '<div class="card"><h3>Campañas <button class="btn sm" id="cnew">+ Campaña</button></h3><p class="hint">Registra cada campaña con su inversión para medir costo por lead, por visita y por venta. Usa en «utm_campaign» el mismo nombre que va en el link de la campaña (…?utm_campaign=<b>verano-2027</b>) o el nombre de la campaña en Meta.</p><div class="tablewrap"><table class="tbl"><thead><tr><th>Campaña</th><th>Canal</th><th>utm_campaign</th><th>Desde</th><th>Hasta</th><th>Inversión</th><th>Leads</th><th>Link para anuncios</th></tr></thead><tbody>' +
       (S.config.campanas.map((c, i) => '<tr data-camp="' + i + '"><td><b>' + esc(c.nombre) + '</b></td><td>' + esc(S.canales[c.canal] || c.canal) + '</td><td>' + esc(c.utm) + '</td><td>' + fdate(c.inicio) + '</td><td>' + fdate(c.fin) + '</td><td>' + fCLP(c.inversion) + '</td><td>' + S.leads.filter(l => campOf(l) && (campOf(l) === c.utm || campOf(l) === c.nombre)).length + '</td><td><code>' + esc((PRY().web ? 'https://' + PRY().web + '/' : location.origin + '/') + '?utm_source=' + (c.canal === 'meta' ? 'facebook' : c.canal) + '&utm_campaign=' + encodeURIComponent(c.utm || c.nombre)) + '</code></td></tr>').join('') || '<tr><td colspan="8" class="empty">Sin campañas registradas</td></tr>') + '</tbody></table></div></div>';
     if (tab === 'asignacion') { const R = S.config.asignacion.roles || []; h += '<div class="card narrow"><h3>Asignación automática</h3><p class="hint">La regla «Lead nuevo» reparte los leads por turno entre los usuarios activos de estos roles:</p><form id="af">' + Object.keys(S.roles).map(k => '<label class="chkl"><input type="checkbox" name="roles" value="' + k + '"' + (R.indexOf(k) > -1 ? ' checked' : '') + '> ' + S.roles[k].n + ' (' + S.users.filter(u => u.rol === k && u.activo).length + ')</label>').join('') + '<button class="btn sm">Guardar</button></form></div>'; }

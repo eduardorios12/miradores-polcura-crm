@@ -223,13 +223,15 @@ export default async function handler(req, res) {
         const s = db.config.sitios.find(x => x.id === d.sitio_id); if (!s) throw new E(400, 'Elige un sitio');
         const P = db.config.pago, c = d.cond || {};
         const num = v => (v === '' || v == null || isNaN(+v) ? undefined : +v);
-        const cond = Object.fromEntries(Object.keys(P).filter(k => k !== 'dctoMaxVendedor').map(k => [k, k === 'borrador' ? (c.borrador ?? P.borrador) : (num(c[k]) ?? P[k])]));
+        const cond = Object.fromEntries(Object.keys(P).filter(k => !['dctoMaxVendedor', 'dctoTope'].includes(k)).map(k => [k, k === 'borrador' ? (c.borrador ?? P.borrador) : (num(c[k]) ?? P[k])]));
+        cond.forma = ['contado', 'directo', 'hipotecario'].includes(c.forma) ? c.forma : ''; // forma de pago elegida en el cotizador ('' = muestra las tres)
         const precio = num(d.precio_uf) ?? s.uf;
         const cli = d.cliente || {};
         const now = new Date().toISOString(), fecha = clean(d.fecha, 10) || today();
         let q = d.id && db.quotes.find(x => x.id === d.id);
         if (q && !['borrador', 'por_aprobar'].includes(q.estado)) throw new E(400, 'Esta cotización ya se envió. Crea una nueva versión.');
-        const necesitaOk = (cond.dcto > P.dctoMaxVendedor || precio < s.uf) && !can(me, 'aprobar');
+        const max = +P.dctoMaxVendedor || 0, dLista = s.uf ? (1 - precio / s.uf) * 100 : 0; // descuento sobre lista, en %
+        const necesitaOk = (cond.dcto > max + 1e-9 || dLista > max + 0.01) && !can(me, 'aprobar');
         const v = db.users.find(u => u.id === l.responsable_id) || me;
         const data = {
           lead_id: l.id, sitio_id: s.id, sitio: { ...s }, precio_uf: precio, cond, fecha, vence: addDays(fecha, cond.validez),
@@ -362,7 +364,7 @@ export default async function handler(req, res) {
       const r = await tx(db => {
         const c = db.config;
         if (d.key === 'sitios') c.sitios = (v || []).map(s => ({ id: clean(s.id, 12), sector: clean(s.sector, 30), m2: +s.m2 || 0, uf: +s.uf || 0, plano: clean(s.plano, 8), x: +s.x || 50, y: +s.y || 50, estado: ['disponible', 'reservado', 'vendido', 'bloqueado'].includes(s.estado) ? s.estado : 'disponible', ...(s.lead_id ? { lead_id: clean(s.lead_id, 40) } : {}) })).filter(s => s.id);
-        if (d.key === 'pago') Object.keys(c.pago).forEach(k => { if (!(k in (v || {})) || ['uf_fecha', 'uf_fuente'].includes(k)) return; c.pago[k] = ['borrador', 'ufAuto'].includes(k) ? !!v[k] : (+v[k] || 0); });
+        if (d.key === 'pago') Array.from(new Set(Object.keys(c.pago).concat(['dctoTope']))).forEach(k => { if (!(k in (v || {})) || ['uf_fecha', 'uf_fuente'].includes(k)) return; c.pago[k] = ['borrador', 'ufAuto'].includes(k) ? !!v[k] : (+v[k] || 0); });
         if (d.key === 'plantillas') { const prev = Object.fromEntries((c.plantillas || []).map(x => [x.id, x])); c.plantillas = (v || []).map(p => ({ id: clean(p.id, 30) || 'p' + rid(3), canal: p.canal === 'email' ? 'email' : 'whatsapp', nombre: clean(p.nombre, 60), asunto: clean(p.asunto, 120), texto: String(p.texto || '').slice(0, 2000), meta: clean(p.meta, 60), sinBrochure: String(p.sinBrochure ?? prev[p.id]?.sinBrochure ?? '').slice(0, 2000) || undefined, grupo: clean(p.grupo ?? prev[p.id]?.grupo, 20) || undefined })).filter(p => p.nombre); }
         if (d.key === 'automatizaciones') c.automatizaciones = (v || []).map(r => ({ id: clean(r.id, 30) || 'a' + rid(3), nombre: clean(r.nombre, 80), activa: !!r.activa, trigger: TRIGGERS[r.trigger] ? r.trigger : 'lead_nuevo', etapa: ETAPAS.includes(r.etapa) ? r.etapa : undefined, dias: r.dias === 0 || r.dias === '0' ? 0 : (+r.dias || undefined), etapas: (r.etapas || []).filter(e => ETAPAS.includes(e)), detener: !!r.detener, filtro: { canal: (r.filtro?.canal || []).filter(x => CANALES[x]), temperatura: (r.filtro?.temperatura || []).filter(x => ['caliente', 'tibio', 'frio'].includes(x)) }, pasos: (r.pasos || []).slice(0, 10).map(p => ({ espera: Math.max(0, +p.espera || 0), accion: ACCIONES[p.accion] ? p.accion : 'tarea', plantilla: clean(p.plantilla, 30), txt: clean(p.txt, 200), tipo: clean(p.tipo, 20), etapa: ETAPAS.includes(p.etapa) ? p.etapa : undefined, si: CONDICIONES[p.si] ? p.si : undefined })) })).filter(r => r.nombre);
         if (d.key === 'campanas') c.campanas = (v || []).map(x => ({ id: clean(x.id, 30) || 'c' + rid(3), nombre: clean(x.nombre, 80), canal: CANALES[x.canal] ? x.canal : 'meta', utm: clean(x.utm, 80), inicio: clean(x.inicio, 10), fin: clean(x.fin, 10), inversion: +x.inversion || 0, notas: clean(x.notas, 300) })).filter(x => x.nombre);

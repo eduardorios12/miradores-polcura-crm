@@ -122,8 +122,8 @@ export const SITIOS = LISTA.map(([id, uf, estado]) => ({ id, sector: tramo(uf), 
 // Condiciones de pago (crédito directo según «Credito_UF_48_cuotas.xlsx»: pie 20%, 48 cuotas niveladas en UF,
 // tasa anual efectiva 3,33% = 50% de la tasa máxima de referencia 6,66%).
 // uf: valor de referencia; el CRM lo actualiza solo con la UF del día (ufAuto). reserva en UF ≈ $250.000 · POR CONFIRMAR.
-// dcto contado: POR CONFIRMAR (0 hasta que la gerencia lo defina). Hipotecario: referencial, lo fija el banco.
-export const PAGO = { uf: 41343.55, uf_fecha: '2026-11-16', ufAuto: true, validez: 15, reserva: 6, dcto: 0, pieHip: 20, tasaHip: 4.5, aniosHip: 20, pieDir: 20, cuotasDir: 48, tasaDir: 3.33, borrador: true, dctoMaxVendedor: 0 };
+// dcto contado: POR CONFIRMAR (0 hasta que la gerencia lo defina). dctoTope: hasta dónde llegan los deslizadores de descuento del cotizador (PROPUESTA 10%). Hipotecario: referencial, lo fija el banco.
+export const PAGO = { uf: 41343.55, uf_fecha: '2026-11-16', ufAuto: true, validez: 15, reserva: 6, dcto: 0, pieHip: 20, tasaHip: 4.5, aniosHip: 20, pieDir: 20, cuotasDir: 48, tasaDir: 3.33, borrador: true, dctoMaxVendedor: 0, dctoTope: 10 };
 export const PROMO = { uf: 1970, sitio: '30' }; // precio de entrada aprobado
 
 const LUGAR = 'sector La Polcura, entre Matanzas y Puertecillo';
