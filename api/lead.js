@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { json, body, clean, qp, LABEL, CANALES, toSheets, toChat, chatLead, sendEmail, resumen, normTel, brochureUrl } from './_lib.js';
 import { upsertLead } from './_db.js';
 import { fire, runFx, applyFxLog } from './_auto.js';
-import { tx } from './_db.js';
+import { tx, load } from './_db.js';
 import { CAL, mapearRespuestas } from './_proyecto.js';
 
 const pick = (k, v) => (LABEL[k] && Object.prototype.hasOwnProperty.call(LABEL[k], v) ? v : '');
@@ -24,9 +24,17 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { ok: false });
   const d = await body(req);
   const externo = qp(req, 'fuente') === 'externo';
+  let viaPlanilla = false;
   if (externo) {
-    const want = process.env.INGEST_KEY || '', got = String(req.headers['x-api-key'] || qp(req, 'key') || '');
-    if (!want || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) return json(res, 401, { ok: false });
+    // Vale INGEST_KEY (Vercel) o la clave de la planilla que genera el CRM (Configuración › Integraciones).
+    const got = String(req.headers['x-api-key'] || qp(req, 'key') || '').trim();
+    const same = (a, b) => !!a && !!b && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+    if (!same(got, String(process.env.INGEST_KEY || '').trim())) {
+      const db = await load();
+      if (!same(got, db.secretos?.planilla || '')) return json(res, 401, { ok: false, error: 'clave' });
+      viaPlanilla = true;
+    }
+    if (qp(req, 'probar') === '1') return json(res, 200, { ok: true, prueba: true });
   } else if (d.empresa) return json(res, 200, { ok: true }); // trampa anti-bots
 
   const canal = externo ? (CANALES[d.canal] ? d.canal : 'otro') : 'web';
@@ -46,7 +54,7 @@ export default async function handler(req, res) {
 
   let lead, nuevo = false, guardado = false, fx = [];
   try {
-    const r = await tx(db => { fx = []; const r = upsertLead(db, data, { canal, txt: externo ? `Ingresó por ${CANALES[canal]} (integración)` : 'Ingresó por el formulario del sitio web' }); if (r.nuevo) fx = fire(db, r.lead, 'lead_nuevo'); return r; });
+    const r = await tx(db => { fx = []; const r = upsertLead(db, data, { canal, txt: externo ? `Ingresó por ${CANALES[canal]} (integración)` : 'Ingresó por el formulario del sitio web' }); if (r.nuevo) fx = fire(db, r.lead, 'lead_nuevo'); if (viaPlanilla) db.meta.planilla_ultimo = new Date().toISOString(); return r; });
     lead = r.lead; nuevo = r.nuevo; guardado = true;
   } catch (e) { console.error('LEAD_NO_GUARDADO', e.message, JSON.stringify(data)); lead = { ...data, id: 'sin-guardar', canal, temperatura: '', puntaje: 0 }; }
 

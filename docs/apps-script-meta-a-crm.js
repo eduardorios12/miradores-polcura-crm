@@ -5,16 +5,18 @@
 //   nombre, apellido, correo_electrónico, número_de_teléfono (con «p:»), rut_(chile), provincia, lead_status.
 // Las 5 respuestas se mandan tal cual y el CRM las traduce a puntaje (api/_proyecto.js › MAPEO).
 // La fila de prueba de Meta («<test lead: dummy data…») no se manda: queda marcada «prueba de Meta».
-// Pegar en la Google Sheet donde llegan los leads de Meta: Extensiones > Apps Script. Ver docs/matriz.md, paso «Leads de Meta».
+// La forma fácil: en el CRM, Configuración › Integraciones › «Planilla de Meta» › «Copiar script»: sale con la dirección
+// y la clave ya puestas. Se pega en la Google Sheet donde llegan los leads de Meta: Extensiones > Apps Script.
 //
 // Qué hace: cada 10 minutos lee las filas nuevas, manda cada lead al CRM (POST /api/lead?fuente=externo, canal Meta)
 // y marca la fila en la columna «crm» con la fecha, para no mandarla dos veces. Si el lead ya existe en el CRM
 // (mismo teléfono o email), el CRM no lo duplica: lo suma a su ficha.
 //
-// 1. Cambia CRM_URL y CLAVE (= INGEST_KEY en Vercel). Guarda.
-// 2. Elige la función «instalar» arriba y toca Ejecutar. Autoriza con tu cuenta de Google.
+// 1. Si copiaste el script desde el CRM, CRM_URL y CLAVE ya vienen listas. Si no, CLAVE = la clave de la planilla del CRM
+//    (o INGEST_KEY de Vercel). Guarda (ícono de disquete).
+// 2. Elige la función «probar» arriba y toca Ejecutar: el registro dice si la conexión y la clave están bien.
+// 3. Elige la función «instalar» y toca Ejecutar. Autoriza con tu cuenta de Google.
 //    Eso crea el disparador cada 10 minutos y manda de inmediato las filas que ya están.
-// 3. Para probar sin esperar: elige «enviarNuevos» y Ejecutar. Revisa el registro (Ver > Registros).
 
 var CRM_URL = 'https://miradores-polcura-crm.vercel.app'; // la dirección del CRM en Vercel, sin /crm al final (cámbiala si Vercel te dio otra)
 var CLAVE = 'PEGAR_AQUI_INGEST_KEY';              // la misma que INGEST_KEY en Vercel
@@ -24,6 +26,17 @@ var DESDE_FILA = 2;                               // primera fila con datos (la 
 // Columnas que Meta usa para los datos de contacto y de la campaña. Las demás columnas se mandan como «respuestas».
 var CONTACTO = ['full_name', 'nombre', 'apellido', 'nombre_completo', 'first_name', 'last_name', 'phone_number', 'phone', 'telefono', 'numero_de_telefono', 'email', 'correo', 'correo_electronico', 'rut_(chile)', 'rut', 'provincia', 'comuna'];
 var CAMPANA = ['id', 'created_time', 'ad_id', 'ad_name', 'adset_id', 'adset_name', 'campaign_id', 'campaign_name', 'form_id', 'form_name', 'is_organic', 'platform', 'lead_status', 'crm'];
+
+// Revisa la dirección y la clave sin mandar ningún lead.
+function probar() {
+  var res = UrlFetchApp.fetch(CRM_URL.replace(/\/+$/, '') + '/api/lead?fuente=externo&probar=1', {
+    method: 'post', contentType: 'application/json', payload: '{}', headers: { 'x-api-key': String(CLAVE).trim() }, muteHttpExceptions: true,
+  });
+  var c = res.getResponseCode();
+  Logger.log(c === 200 ? '✅ Conexión correcta: el CRM aceptó la clave. Ahora ejecuta «instalar».'
+    : c === 401 ? '❌ La clave no coincide. Vuelve a copiar el script desde el CRM (Configuración › Integraciones › Planilla de Meta).'
+    : '❌ El CRM respondió ' + c + '. Revisa CRM_URL: ' + CRM_URL);
+}
 
 function instalar() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'enviarNuevos') ScriptApp.deleteTrigger(t); });
@@ -60,9 +73,10 @@ function enviarNuevos() {
         origen: { utm_source: plat === 'ig' ? 'instagram' : 'facebook', utm_medium: 'lead_ads', utm_campaign: f.campaign_name || '', utm_content: f.ad_name || '', utm_term: f.adset_name || '', meta_lead_id: f.id || '' },
       };
       var res = UrlFetchApp.fetch(CRM_URL.replace(/\/+$/, '') + '/api/lead?fuente=externo', {
-        method: 'post', contentType: 'application/json', payload: JSON.stringify(lead), headers: { 'x-api-key': CLAVE }, muteHttpExceptions: true,
+        method: 'post', contentType: 'application/json', payload: JSON.stringify(lead), headers: { 'x-api-key': String(CLAVE).trim() }, muteHttpExceptions: true,
       });
       var ok = res.getResponseCode() === 200;
+      if (res.getResponseCode() === 401) { Logger.log('❌ La clave no coincide: no se mandó nada. Vuelve a copiar el script desde el CRM (Configuración › Integraciones › Planilla de Meta) y ejecuta «probar».'); return; }
       sh.getRange(DESDE_FILA + i, cCrm + 1).setValue(ok ? 'enviado ' + Utilities.formatDate(new Date(), 'America/Santiago', 'yyyy-MM-dd HH:mm') : '');
       if (ok) enviados++; else { errores++; Logger.log('Fila ' + (DESDE_FILA + i) + ': ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 200)); }
       if (errores >= 5) break; // algo está mal (clave o dirección): no insistir
