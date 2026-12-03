@@ -10,6 +10,7 @@ import { mapearRespuestas, PROYECTO } from './_proyecto.js';
 import { load, tx, backup, upsertLead, hist, fixLead } from './_db.js';
 import { tick, fire, runFx, applyFxLog } from './_auto.js';
 import { digest } from './_coach.js';
+import { pushLead } from './_push.js';
 import { upsert as mktUpsert, pull as mktPull, applyPull as mktApply, TIPOS as MKT_TIPOS, FUENTES as MKT_FUENTES } from './_marketing.js';
 
 const okSig = (raw, sig) => {
@@ -84,14 +85,15 @@ export default async function handler(req, res) {
         const nombre = fields.full_name || [fields.first_name, fields.last_name].filter(Boolean).join(' ') || 'Lead Meta ' + v.leadgen_id;
         const { claves, resto } = mapearRespuestas(Object.fromEntries(Object.entries(fields).filter(([k]) => !['full_name', 'first_name', 'last_name', 'phone_number', 'email'].includes(k)).map(([k, x]) => [clean(k, 60), clean(x, 200)])));
         const respuestas = resto;
-        let fx = [];
+        let fx = [], nuevoLead = null;
         await tx(db => {
-          fx = [];
+          fx = []; nuevoLead = null;
           const { lead, nuevo } = upsertLead(db, { nombre, telefono: fields.phone_number, email: fields.email, ...claves, respuestas, campana: info.campaign_name || v.campaign_id || '', origen: { utm_source: info.platform === 'ig' ? 'instagram' : 'facebook', utm_medium: 'lead_ads', utm_campaign: info.campaign_name || '', utm_content: info.ad_name || v.ad_id || '', form_id: v.form_id || '', leadgen_id: v.leadgen_id } }, { canal: 'meta', txt: `Formulario de Meta${info.campaign_name ? ' · ' + info.campaign_name : ''}` });
-          if (nuevo) fx = fire(db, lead, 'lead_nuevo');
+          if (nuevo) { fx = fire(db, lead, 'lead_nuevo'); nuevoLead = structuredClone(lead); }
           fx.push({ kind: 'chat', lead: lead.id, text: chatLead(lead) });
           return true;
         });
+        if (nuevoLead) await pushLead(nuevoLead);
         const logs = await runFx(fx); if (logs.length) await tx(db => { applyFxLog(db, logs); return true; });
       }
       return json(res, 200, { ok: true, n: ids.length });
@@ -107,18 +109,20 @@ export default async function handler(req, res) {
         (v.messages || []).forEach(m => msgs.push({ tel: normTel(m.from), nombre: names[m.from] || '', txt: m.text?.body || m.button?.text || m.interactive?.button_reply?.title || `[${m.type}]` }));
       }));
       if (msgs.length) {
-        let fx = [];
+        let fx = [], nuevos = [];
         await tx(db => {
-          fx = [];
+          fx = []; nuevos = [];
           for (const m of msgs) {
             const { lead, nuevo } = upsertLead(db, { nombre: m.nombre || 'WhatsApp ' + m.tel, telefono: m.tel }, { canal: 'whatsapp', txt: 'Escribió por WhatsApp' });
             fixLead(lead); hist(lead, 'whatsapp_in', `Cliente: ${clean(m.txt, 400)}`);
             lead.wa_ultimo_in = new Date().toISOString();
-            if (nuevo) fx.push(...fire(db, lead, 'lead_nuevo'));
+            if (nuevo) { fx.push(...fire(db, lead, 'lead_nuevo')); nuevos.push(lead); }
             else if (lead.responsable_id) lead.tareas.push({ id: crypto.randomBytes(4).toString('hex'), tipo: 'whatsapp', txt: 'Responder WhatsApp del cliente', mensaje: '', fecha: today(), asignado: lead.responsable_id, creado: new Date().toISOString(), auto: true });
           }
+          nuevos = nuevos.map(l => structuredClone(l));
           return true;
         });
+        for (const l of nuevos) await pushLead(l);
         const logs = await runFx(fx); if (logs.length) await tx(db => { applyFxLog(db, logs); return true; });
       }
       return json(res, 200, { ok: true });

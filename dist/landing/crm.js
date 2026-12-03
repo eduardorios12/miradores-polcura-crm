@@ -87,7 +87,7 @@
     api('boot').then(r => {
       if (!r.ok) return showLogin();
       S = r; $('#login').hidden = true; $('#app').hidden = false; if (r.config && r.config.autor) { AUTOR = r.config.autor; firma(); }
-      buildNav(); route(); if (r.migrados && !ls.get('migr')) { toast(r.migrados + ' leads del CRM anterior quedaron cargados'); ls.set('migr', 1); }
+      buildNav(); route(); pushSync(); if (r.migrados && !ls.get('migr')) { toast(r.migrados + ' leads del CRM anterior quedaron cargados'); ls.set('migr', 1); }
     }).catch(() => {});
   }
   function refresh(force) {
@@ -131,6 +131,81 @@
         '<h4>iPhone</h4>' + lista('iphone') + '<h4>Android</h4>' + lista('android') + '<h4>En este computador</h4>' + lista('pc')) +
       '<p class="hint">Cada vendedor entra con su propio email y contraseña. Para cerrar la app basta con salir de ella; los datos siempre están en el CRM, no en el teléfono.</p>');
     if ($('#instYa', d)) $('#instYa', d).onclick = () => { const pr = promptInst; promptInst = null; pr.prompt(); pr.userChoice.then(() => closeModal()); };
+  }
+  // ---------- avisos push de clientes nuevos (en este dispositivo) ----------
+  // Cada usuario los activa en cada celular o computador. En iPhone solo funcionan con el CRM agregado a la pantalla de inicio (iOS 16.4+).
+  const PUSH = {
+    ios: /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+    soporta: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+    reg: () => navigator.serviceWorker.getRegistration('/crm').then(r => r || navigator.serviceWorker.register('/crm-sw.js', { scope: '/crm' })),
+    disp: () => { const ua = navigator.userAgent; const so = /iphone/i.test(ua) ? 'iPhone' : /ipad/i.test(ua) || PUSH.ios ? 'iPad' : /android/i.test(ua) ? 'Android' : /mac/i.test(ua) ? 'Mac' : /windows/i.test(ua) ? 'Windows' : 'Computador'; const nav = /edg\//i.test(ua) ? 'Edge' : /firefox/i.test(ua) ? 'Firefox' : /chrome|crios/i.test(ua) ? 'Chrome' : /safari/i.test(ua) ? 'Safari' : ''; return so + (APP_INST ? ' (app)' : nav ? ' · ' + nav : ''); },
+  };
+  // Estado: 'activo' | 'inactivo' | 'bloqueado' | 'instalar' (iPhone fuera de la app) | 'nosoporta'
+  function pushEstado() {
+    if (!PUSH.soporta()) return Promise.resolve(PUSH.ios && !APP_INST ? 'instalar' : 'nosoporta');
+    if (Notification.permission === 'denied') return Promise.resolve('bloqueado');
+    return PUSH.reg().then(r => r.pushManager.getSubscription()).then(s => s && Notification.permission === 'granted' ? 'activo' : 'inactivo').catch(() => 'inactivo');
+  }
+  const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+  function pushActivar() {
+    if (!PUSH.soporta()) { if (PUSH.ios && !APP_INST) avisosIphone(); else toast('Este navegador no permite avisos. Usa Chrome, Edge o Safari actualizados.', 5000); return Promise.resolve(false); }
+    // El permiso se pide primero, directo desde el toque (Safari lo exige).
+    return Notification.requestPermission().then(p => {
+      if (p !== 'granted') { toast(p === 'denied' ? 'Bloqueaste los avisos. Para activarlos, permítelos en los ajustes del navegador o del iPhone.' : 'No se activaron los avisos', 6000); return false; }
+      return Promise.all([PUSH.reg().then(r => navigator.serviceWorker.ready.then(() => r)), api('push_info')]).then(([reg, info]) => {
+        if (!info.ok) throw new Error(info.error || 'Error');
+        return reg.pushManager.getSubscription().then(s => s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(info.key) }));
+      }).then(sub => api('push_sub', { sub: sub.toJSON(), disp: PUSH.disp() })).then(r => {
+        if (!r.ok) throw new Error(r.error || 'Error');
+        ls.set('push_no', 0); toast('Listo: en este dispositivo te avisaremos de cada cliente nuevo', 5000); return true;
+      });
+    }).catch(e => { toast('No se pudieron activar los avisos: ' + (e.message || e), 6000); return false; });
+  }
+  function pushDesactivar() {
+    return PUSH.reg().then(r => r.pushManager.getSubscription()).then(s => s ? api('push_unsub', { endpoint: s.endpoint }).then(() => s.unsubscribe()) : null)
+      .then(() => toast('Avisos desactivados en este dispositivo')).catch(() => toast('No se pudo desactivar'));
+  }
+  // Si ya están activos, vuelve a mandar la suscripción al CRM (por si cambió o se borró).
+  // Al tocar un aviso con el CRM ya abierto, el service worker pide abrir la ficha del cliente.
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const h = e.data && e.data.ir; if (typeof h === 'string' && h) { if (location.hash === h) route(); else location.hash = h; } });
+  function pushSync() {
+    if (!PUSH.soporta() || Notification.permission !== 'granted') return;
+    PUSH.reg().then(r => r.pushManager.getSubscription()).then(s => { if (s) api('push_sub', { sub: s.toJSON(), disp: PUSH.disp() }); }).catch(() => {});
+  }
+  function avisosIphone() {
+    const d = modal('<h2>🔔 Avisos en el iPhone</h2><p>El iPhone solo deja recibir avisos cuando el CRM está <b>agregado a la pantalla de inicio</b> (como una app) y el iPhone tiene <b>iOS 16.4 o más nuevo</b>. Desde Safari normal no se puede: es una regla de Apple.</p>' +
+      '<ol class="ipasos"><li>En Safari toca <b>Compartir</b> (el cuadrado con la flecha) y luego <b>Agregar a inicio</b>.</li><li>Abre el CRM desde el <b>ícono de ' + esc(PRY().corto) + '</b> en tu pantalla de inicio y entra con tu email.</li><li>Ve a <b>Inicio</b> (o Configuración › Mi cuenta) y toca <b>Activar avisos</b>. Acepta cuando el iPhone pregunte.</li></ol>' +
+      '<p class="hint">Si ya lo tienes en la pantalla de inicio y no ves el botón, revisa en Ajustes › General › Información que el iPhone tenga iOS 16.4 o superior.</p><p><button class="btn sm" id="avInst">Ver cómo instalar</button></p>');
+    $('#avInst', d).onclick = () => instalarModal();
+  }
+  const PUSH_TXT = { activo: '✅ Activos en este dispositivo', inactivo: 'Apagados en este dispositivo', bloqueado: '⛔ Bloqueados en este navegador: permítelos en los ajustes del navegador (o del iPhone: Ajustes › Notificaciones › ' + 'Polcura)', instalar: 'En iPhone: primero agrega el CRM a la pantalla de inicio', nosoporta: 'Este navegador no permite avisos' };
+  // Tarjeta en Configuración › Mi cuenta.
+  function pushCard(box) {
+    if (!box) return;
+    pushEstado().then(st => {
+      box.innerHTML = '<h3>🔔 Avisos de clientes nuevos</h3><p>Cuando entra un lead (Meta, formulario del sitio o WhatsApp) te llega un aviso: <b>«Nuevo cliente para ' + esc(PRY().nombre) + '» · Atender: nombre del cliente</b>. Al tocarlo se abre su ficha.</p>' +
+        '<p><b>' + PUSH_TXT[st] + '</b></p>' +
+        (st === 'activo' ? '<p><button class="btn sm" id="pkTest">Enviarme un aviso de prueba</button> <button class="lnk" id="pkOff">Desactivar aquí</button></p>' :
+          st === 'inactivo' ? '<p><button class="btn sm" id="pkOn">Activar avisos en este dispositivo</button></p>' :
+          st === 'instalar' ? '<p><button class="btn sm" id="pkIos">Cómo activarlos en el iPhone</button></p>' : '') +
+        '<p class="hint">Se activan en cada dispositivo por separado: hazlo en tu celular y en tu computador. En iPhone solo funcionan con el CRM agregado a la pantalla de inicio (iOS 16.4 o más nuevo). Cada vendedor recibe los avisos de los leads que puede ver.</p><ul class="mini" id="pkList"></ul>';
+      const re = () => pushCard(box);
+      if ($('#pkOn', box)) $('#pkOn', box).onclick = () => pushActivar().then(re);
+      if ($('#pkOff', box)) $('#pkOff', box).onclick = () => pushDesactivar().then(re);
+      if ($('#pkIos', box)) $('#pkIos', box).onclick = avisosIphone;
+      if ($('#pkTest', box)) $('#pkTest', box).onclick = () => api('push_test', {}).then(r => toast(r.ok ? 'Aviso enviado a ' + r.enviados + ' dispositivo' + (r.enviados > 1 ? 's' : '') : r.error || 'No se pudo enviar', 5000));
+      api('push_info').then(r => { const l = $('#pkList', box); if (l && r.ok && r.dispositivos.length) l.innerHTML = '<li><small>Tus dispositivos con avisos:</small></li>' + r.dispositivos.map(x => '<li><span>' + esc(x.disp) + '</span><small>desde ' + fdate(x.creado) + '</small></li>').join(''); }).catch(() => {});
+    });
+  }
+  // Franja en Inicio mientras los avisos no estén activos en este dispositivo (se puede cerrar).
+  function pushBanner(m) {
+    const box = $('#pushBan', m); if (!box || ls.get('push_no')) return;
+    pushEstado().then(st => {
+      if (st === 'activo' || st === 'nosoporta' || st === 'bloqueado') return;
+      box.innerHTML = '<div class="pushban"><span class="pbi">🔔</span><div><b>Activa los avisos de clientes nuevos</b><small>' + (st === 'instalar' ? 'En iPhone funcionan con el CRM en la pantalla de inicio. Te mostramos cómo.' : 'Te llega «Nuevo cliente para ' + esc(PRY().nombre) + ' · Atender» apenas entra un lead.') + '</small></div><button class="btn sm" id="pbOn">' + (st === 'instalar' ? 'Ver cómo' : 'Activar') + '</button><button class="x" id="pbNo" aria-label="Ahora no">×</button></div>';
+      $('#pbOn', box).onclick = () => st === 'instalar' ? avisosIphone() : pushActivar().then(ok => { if (ok) box.innerHTML = ''; });
+      $('#pbNo', box).onclick = () => { ls.set('push_no', 1); box.innerHTML = ''; toast('Puedes activarlos cuando quieras en Configuración › Mi cuenta', 4000); };
+    });
   }
   window.addEventListener('hashchange', route);
   function route() {
@@ -191,7 +266,7 @@
     const k = (n, t, sub, go) => '<a class="kpi" ' + (go ? 'href="#/' + go + '"' : '') + '><b>' + n + '</b><span>' + t + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</a>';
     const row = (l, sub, extra) => '<li data-lead="' + l.id + '"><span>' + esc(l.nombre) + ' <span class="tag ' + l.temperatura + '">' + (TEMP[l.temperatura] || '') + '</span></span><small>' + sub + '</small>' + (extra || '') + '</li>';
     m.innerHTML =
-      '<p class="hello">Hola ' + esc(S.me.nombre.split(' ')[0]) + '. ' + (misT.length ? 'Tienes <b>' + misT.length + '</b> tarea' + (misT.length > 1 ? 's' : '') + ' para hoy.' : 'Estás al día con tus tareas.') + '</p>' +
+      '<p class="hello">Hola ' + esc(S.me.nombre.split(' ')[0]) + '. ' + (misT.length ? 'Tienes <b>' + misT.length + '</b> tarea' + (misT.length > 1 ? 's' : '') + ' para hoy.' : 'Estás al día con tus tareas.') + '</p>' + '<div id="pushBan"></div>' +
       '<div class="kpis">' + k(L.filter(l => l.creado.slice(0, 7) === mes).length, 'Leads este mes', L.length + ' en total', 'contactos') + k(nuevos.length, 'Sin contactar', nuevos.length ? 'el más antiguo hace ' + ago(nuevos[nuevos.length - 1].creado) : '', 'pipeline') +
       k(vis.length, 'Visitas 7 días', '', 'agenda') + k(qOpen.length, 'Cotizaciones abiertas', fUF(qOpen.reduce((s, q) => s + q.precio_uf, 0)), 'cotizaciones') + k(vendMes.length, 'Ventas este mes', '', 'reportes') + k(disp.length + ' / ' + S.config.sitios.length, 'Sitios disponibles', '', 'cotizaciones') + '</div>' +
       pautaCard() +
@@ -204,7 +279,7 @@
       '<div class="card"><h3>Últimos ingresos</h3><ul class="mini">' + (L.slice().sort((a, b) => (b.ultimo_ingreso || b.creado).localeCompare(a.ultimo_ingreso || a.creado)).slice(0, 8).map(l => row(l, esc(S.canales[l.canal] || l.canal) + ' · hace ' + ago(l.ultimo_ingreso || l.creado))).join('') || '<li class="empty">Aún no llegan leads</li>') + '</ul></div>' +
       (!mine ? '<div class="card"><h3>Integraciones</h3>' + integBox() + '</div>' : '') +
       '</div>';
-    bindTasks(m); bindPauta(m);
+    bindTasks(m); bindPauta(m); pushBanner(m);
   }
   function integBox() {
     const I = S.integraciones;
@@ -1057,6 +1132,7 @@
     let h = '<div class="tools">' + seg('ctab', tabs, tab) + '</div>';
     const save = (key, value, msg) => api('config_save', { key, value }).then(r => { if (r.ok) { S.config = r.config; toast(msg || 'Guardado'); closeModal(); render(); } else toast(r.error || 'Error'); });
     if (tab === 'cuenta') h += '<div class="card narrow"><h3>Mi cuenta</h3><p>' + esc(S.me.nombre) + ' · ' + esc(S.me.email) + ' · ' + esc(S.roles[S.me.rol].n) + '</p><p class="hint">' + esc(S.roles[S.me.rol].d) + '</p><form id="pwf" class="f1"><label>Contraseña actual<input type="password" name="actual" required></label><label>Nueva contraseña (mín. 8)<input type="password" name="nueva" minlength="8" required></label><button class="btn sm">Cambiar contraseña</button></form></div>';
+    if (tab === 'cuenta') h += '<div class="card narrow" id="pushCard" style="margin-top:16px"></div>';
     if (tab === 'cuenta' && can('config')) { const A = S.config.autor || AUTOR; h += '<div class="card narrow" style="margin-top:16px"><h3>Firma del CRM</h3><p class="hint">Aparece en la entrada, al pie de cada pantalla y al cerrar sesión, con la invitación a seguirte en Instagram.</p><form id="autf" class="f1"><label>Nombre<input name="nombre" value="' + esc(A.nombre) + '"></label><label>Lema<input name="lema" value="' + esc(A.lema) + '"></label><label>Instagram (usuario, sin @)<input name="instagram" value="' + esc(A.instagram || '') + '" placeholder="tu_usuario"></label><button class="btn sm">Guardar firma</button></form></div>'; }
     if (tab === 'usuarios') h += '<div class="card"><h3>Usuarios <button class="btn sm" id="unew">+ Usuario</button></h3><div class="tablewrap"><table class="tbl"><thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>WhatsApp</th><th>Estado</th><th>Leads activos</th><th>Último ingreso</th></tr></thead><tbody>' +
       S.users.map(u => '<tr data-user="' + u.id + '"><td><span class="av sm">' + initials(u.nombre) + '</span> ' + esc(u.nombre) + '</td><td>' + esc(u.email) + '</td><td>' + esc(S.roles[u.rol].n) + '</td><td>' + esc(u.telefono || '—') + '</td><td>' + (u.activo ? 'Activo' : '<span class="red">Inactivo</span>') + '</td><td>' + S.leads.filter(l => l.responsable_id === u.id && activo(l)).length + '</td><td>' + fdate(u.ultimo) + '</td></tr>').join('') + '</tbody></table></div></div>' +
@@ -1072,7 +1148,7 @@
       '<ol class="ipasos"><li>Toca <b>Copiar script</b> (ya trae la dirección y la clave).</li><li>En la Google Sheet: <b>Extensiones › Apps Script</b>, borra todo, pega y guarda.</li><li>Arriba elige <b>probar</b> y toca <b>Ejecutar</b>: debe decir «Conexión correcta».</li><li>Elige <b>instalar</b> y toca <b>Ejecutar</b>. Autoriza con tu cuenta de Google.</li></ol>' +
       '<p><button class="btn sm" id="plcopy">Copiar script</button> <button class="lnk" id="plnew">Generar clave nueva</button></p><p class="hint">«Generar clave nueva» invalida la anterior: solo úsalo si la clave se compartió por error, y vuelve a pegar el script.</p></div>' +
       '<div class="card"><h3>Integraciones</h3>' + integBox() + '<h4>Entradas de leads</h4><ul class="mini"><li><span>Formulario del sitio web</span><small><code>/api/lead</code> · activo</small></li><li><span>Formularios de Meta (Lead Ads)</span><small>Webhook <code>' + location.origin + '/api/hook?a=meta</code> · ' + (S.integraciones.meta_leads ? 'activo' : 'falta META_PAGE_TOKEN y META_VERIFY_TOKEN') + '</small></li><li><span>WhatsApp entrante</span><small>Webhook <code>' + location.origin + '/api/hook?a=wa</code> · ' + (S.integraciones.whatsapp ? 'activo' : 'requiere la API de WhatsApp Business') + '</small></li><li><span>Zapier, Make, portales</span><small><code>POST ' + location.origin + '/api/lead?fuente=externo</code> con cabecera x-api-key · ' + (S.integraciones.ingest ? 'activo' : 'falta INGEST_KEY') + '</small></li><li><span>Importar CSV</span><small>Contactos › Importar CSV · activo</small></li><li><span>Presencial y teléfono</span><small>Botón «+ Lead» · activo</small></li></ul><p class="hint">Los pasos para cada llave están en docs/crm.md del repositorio.</p>' + (S.integraciones.email ? '<button class="btn sm line" id="tmail">Enviarme un correo de prueba</button>' : '') + '</div>';
-    m.innerHTML = h; bindSeg(m);
+    m.innerHTML = h; bindSeg(m); pushCard($("#pushCard", m));
     const autf = $('#autf'); if (autf) autf.onsubmit = e => { e.preventDefault(); api('config_save', { key: 'autor', value: Object.fromEntries(new FormData(autf)) }).then(r => { if (r.ok) { S.config = r.config; AUTOR = r.config.autor; firma(); toast('Firma guardada'); } else toast(r.error || 'Error'); }); };
     const pwf = $('#pwf'); if (pwf) pwf.onsubmit = e => { e.preventDefault(); api('my_password', Object.fromEntries(new FormData(pwf))).then(r => { toast(r.ok ? 'Contraseña cambiada' : r.error); if (r.ok) pwf.reset(); }); };
     if ($('#unew')) $('#unew').onclick = () => userModal();

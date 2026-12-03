@@ -268,3 +268,6 @@ dialog .cotz{margin-bottom:12px}dialog .cz-step{border:1px solid var(--line)}dia
 .qcli{margin-bottom:8px}
 @media (max-width:900px){.cotz{grid-template-columns:1fr}.cz-out{position:static}}
 @media (max-width:560px){.cz-formas{grid-template-columns:1fr}.cz-step{padding:14px 12px}.cz-sitios{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}}
+/* avisos push: franja en Inicio */
+.pushban{display:flex;align-items:center;gap:12px;background:#fff;border-left:4px solid var(--tierra);padding:12px 14px;margin:0 0 16px}.pushban .pbi{font-size:22px}.pushban div{flex:1;min-width:0}.pushban b{display:block;font-weight:600;font-size:14px}.pushban small{color:var(--mut);font-size:12px}.pushban .x{background:none;border:0;font-size:20px;color:var(--mut);cursor:pointer;padding:0 4px}
+@media (max-width:600px){.pushban{flex-wrap:wrap}.pushban div{flex-basis:calc(100% - 70px)}}
