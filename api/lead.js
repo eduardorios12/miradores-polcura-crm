@@ -8,6 +8,7 @@ import { upsertLead } from './_db.js';
 import { fire, runFx, applyFxLog } from './_auto.js';
 import { tx, load } from './_db.js';
 import { CAL, mapearRespuestas } from './_proyecto.js';
+import { pushLead } from './_push.js';
 
 const pick = (k, v) => (LABEL[k] && Object.prototype.hasOwnProperty.call(LABEL[k], v) ? v : '');
 
@@ -66,6 +67,7 @@ export default async function handler(req, res) {
   const tareas = [
     toSheets(lead).then(v => (avisos.sheets = v)),
     toChat(chatLead(lead)).then(v => (avisos.chat = v)),
+    nuevo && guardado ? pushLead(lead).then(v => (avisos.push = v)) : Promise.resolve((avisos.push = 'no')),
     process.env.NOTIFY_EMAIL ? sendEmail({ to: process.env.NOTIFY_EMAIL, subject: `${nuevo ? 'Nuevo lead' : 'Lead que vuelve'} (${lead.temperatura}) · ${lead.nombre}`, text: resumen(lead) }).then(v => (avisos.email = v)) : Promise.resolve((avisos.email = 'off')),
   ];
   await Promise.allSettled(tareas);

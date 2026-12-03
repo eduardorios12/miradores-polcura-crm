@@ -47,3 +47,14 @@ Todo vive en un documento JSON privado en Vercel Blob (`crm/db.json`), con escri
 
 ## Desarrollo local
 `CRM_LOCAL_DB=/tmp/db.json CRM_PASSWORD=algo` guarda en un archivo en vez de Blob.
+
+## Avisos push de clientes nuevos
+
+Cuando entra un lead nuevo (formulario del sitio, planilla de Meta, webhook de Meta o WhatsApp) el CRM manda un aviso
+«Nuevo cliente para Miradores de Polcura · Atender: nombre» a cada dispositivo donde un usuario activó los avisos.
+Al tocarlo se abre la ficha del cliente. Cada usuario recibe solo los leads que puede ver (vendedor: los suyos).
+
+- Se activan en cada dispositivo: franja en Inicio o Configuración › Mi cuenta › «Activar avisos». Ahí también hay un aviso de prueba.
+- iPhone/iPad: solo con el CRM agregado a la pantalla de inicio y iOS 16.4 o más nuevo (regla de Apple).
+- Las llaves VAPID se crean solas y quedan en la base (`db.secretos.vapid`). Opcional: fijarlas con `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`.
+- Código: `api/_push.js`, `dist/crm-sw.js` (eventos push y clic) y la sección «avisos push» de `dist/landing/crm.js`.

@@ -5,6 +5,7 @@ import { fire, tick, runFx, applyFxLog, TRIGGERS, ACCIONES, CONDICIONES, vars, r
 import { priorities, pautaDia, consejo, aiOn, MODEL } from './_coach.js';
 import { PROYECTO, PANTALLA, CAL } from './_proyecto.js';
 import { planillaScript } from './_planilla.js';
+import { llavePublica, guardarSub, borrarSub, misDispositivos, pushPrueba } from './_push.js';
 import { upsert as mktUpsert, borrar as mktBorrar, pull as mktPull, applyPull as mktApply, realtimeGA4, CONECTORES, TIPOS as MKT_TIPOS } from './_marketing.js';
 
 const LEAD_CAMPOS = ['visita_fecha', 'visita_hora', 'sitio', 'valor', 'motivo_perdida', 'nombre', 'telefono', 'email', 'rut', 'canal', 'campana', 'comuna', ...CAL];
@@ -85,6 +86,8 @@ export default async function handler(req, res) {
       try { return json(res, 200, { ok: true, ...(await realtimeGA4()) }); }
       catch (e) { console.error('GA4RT', e.message); return json(res, 200, { ok: false, error: String(e.message).slice(0, 200) }); }
     }
+    // Avisos push: la llave pública y los dispositivos de este usuario.
+    if (a === 'push_info') return json(res, 200, { ok: true, key: await llavePublica(db), dispositivos: misDispositivos(db, me) });
     if (req.method !== 'POST') return json(res, 405, { ok: false });
     const d = await body(req);
 
@@ -381,6 +384,19 @@ export default async function handler(req, res) {
       if (!can(me, 'automatizaciones')) deny();
       const r = await commit((db, push) => { const t = tick(db); push(t.fx); return { cambios: t.cambios, envios: t.fx.length }; });
       return json(res, 200, { ok: true, ...r });
+    }
+    // ---------- avisos push en este dispositivo (cada usuario activa los suyos) ----------
+    if (a === 'push_sub') {
+      try { await tx(x => { guardarSub(x, me, d.sub, d.disp); return true; }); } catch (e) { return json(res, 400, { ok: false, error: e.message }); }
+      db = await load(); return json(res, 200, { ok: true, dispositivos: misDispositivos(db, me) });
+    }
+    if (a === 'push_unsub') {
+      await tx(x => { borrarSub(x, me, d.endpoint); return true; });
+      db = await load(); return json(res, 200, { ok: true, dispositivos: misDispositivos(db, me) });
+    }
+    if (a === 'push_test') {
+      const r = await pushPrueba(db, me);
+      return json(res, 200, { ok: r.enviados > 0, ...r, error: r.enviados ? '' : 'No hay dispositivos con avisos activos' });
     }
     if (a === 'test_email') {
       if (!can(me, 'config')) deny();
