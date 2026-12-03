@@ -39,7 +39,8 @@ export default async function handler(req, res) {
 
   const canal = externo ? (CANALES[d.canal] ? d.canal : 'otro') : 'web';
   // Respuestas en texto libre (planilla de Meta, Zapier…): las que se reconocen pasan a las claves con puntaje.
-  let resp = externo && d.respuestas && typeof d.respuestas === 'object' ? Object.fromEntries(Object.entries(d.respuestas).slice(0, 20).map(([k, v]) => [clean(k, 60), clean(v, 300)]).filter(([k, v]) => k && v)) : undefined;
+  // El formulario del sitio .cl también manda respuestas (qué busca, qué quiere recibir); máximo 6 desde la web.
+  let resp = d.respuestas && typeof d.respuestas === 'object' ? Object.fromEntries(Object.entries(d.respuestas).slice(0, externo ? 20 : 6).map(([k, v]) => [clean(k, 60), clean(v, 300)]).filter(([k, v]) => k && v)) : undefined;
   if (resp) { const m = mapearRespuestas(resp); CAL.forEach(k => { if (!d[k] && m.claves[k]) d[k] = m.claves[k]; }); resp = Object.keys(m.resto).length ? m.resto : undefined; }
   const data = {
     nombre: clean(d.nombre || [d.first_name, d.last_name].filter(Boolean).join(' ') || d.full_name, 80), telefono: d.telefono || d.phone || d.phone_number, email: d.email,
@@ -49,7 +50,10 @@ export default async function handler(req, res) {
     origen: Object.fromEntries(Object.entries(d.origen || (externo ? { utm_source: d.utm_source || canal, utm_campaign: d.utm_campaign || d.campana } : {})).slice(0, 12).map(([k, v]) => [clean(k, 30), clean(v, 300)])),
     ip_pais: req.headers['x-vercel-ip-country'] || '', ip_ciudad: decodeURIComponent(req.headers['x-vercel-ip-city'] || ''),
   };
-  if (data.nombre.length < 2 || (!externo && !/^\+569\d{8}$/.test(normTel(data.telefono))) || (!externo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email || ''))) return json(res, 400, { ok: false, error: 'datos' });
+  // Web: basta un celular válido o un email válido (en el sitio .cl el correo es opcional). Un email mal escrito se descarta.
+  const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email || ''), celOk = /^\+569\d{8}$/.test(normTel(data.telefono));
+  if (!externo && !emailOk) data.email = '';
+  if (data.nombre.length < 2 || (!externo && !celOk && !emailOk)) return json(res, 400, { ok: false, error: 'datos' });
   if (externo && !normTel(data.telefono) && !data.email) return json(res, 400, { ok: false, error: 'Falta teléfono o email' });
 
   let lead, nuevo = false, guardado = false, fx = [];
