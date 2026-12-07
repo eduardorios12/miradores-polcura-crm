@@ -11,6 +11,7 @@ import { load, tx, backup, upsertLead, hist, fixLead } from './_db.js';
 import { tick, fire, runFx, applyFxLog } from './_auto.js';
 import { digest } from './_coach.js';
 import { pushLead } from './_push.js';
+import { reintentarPendientes } from './lead.js';
 import { upsert as mktUpsert, pull as mktPull, applyPull as mktApply, TIPOS as MKT_TIPOS, FUENTES as MKT_FUENTES } from './_marketing.js';
 
 const okSig = (raw, sig) => {
@@ -36,9 +37,11 @@ export default async function handler(req, res) {
       // Métricas de marketing de los conectores que estén configurados (Meta Ads, GA4, Clarity).
       const mp = await mktPull().catch(e => { console.error('MKT', e.message); return []; });
       const mkt = mp.length ? await tx(db => mktApply(db, mp)).catch(e => ({ error: e.message })) : 'sin conectores';
+      // Leads que no se alcanzaron a guardar (base ocupada, corte de Vercel): se reintentan aquí.
+      const rein = await reintentarPendientes(100).catch(e => ({ error: e.message }));
       const b = await backup().catch(e => 'error ' + e.message);
-      console.log('CRON', JSON.stringify(r), 'envios', fx.length, 'respaldo', b, 'marketing', JSON.stringify(mkt));
-      return json(res, 200, { ok: true, ...r, envios: fx.length, respaldo: b, marketing: mkt });
+      console.log('CRON', JSON.stringify(r), 'envios', fx.length, 'respaldo', b, 'marketing', JSON.stringify(mkt), 'reintento', JSON.stringify(rein));
+      return json(res, 200, { ok: true, ...r, envios: fx.length, respaldo: b, marketing: mkt, reintento: rein });
     }
 
     if (a === 'mkt') {

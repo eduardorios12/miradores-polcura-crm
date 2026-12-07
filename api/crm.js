@@ -5,6 +5,8 @@ import { fire, tick, runFx, applyFxLog, TRIGGERS, ACCIONES, CONDICIONES, vars, r
 import { priorities, pautaDia, consejo, aiOn, MODEL } from './_coach.js';
 import { PROYECTO, PANTALLA, CAL } from './_proyecto.js';
 import { planillaScript } from './_planilla.js';
+import { contarPendientes } from './_entradas.js';
+import { reintentarPendientes } from './lead.js';
 import { llavePublica, guardarSub, borrarSub, misDispositivos, pushPrueba } from './_push.js';
 import { upsert as mktUpsert, borrar as mktBorrar, pull as mktPull, applyPull as mktApply, realtimeGA4, CONECTORES, TIPOS as MKT_TIPOS } from './_marketing.js';
 
@@ -67,7 +69,7 @@ export default async function handler(req, res) {
         db = await load();
       }
       if (since && since === db.meta.version) return json(res, 200, { ok: true, same: true, version: db.meta.version });
-      return json(res, 200, bootData(db, me));
+      return json(res, 200, { ...bootData(db, me), entradas_pendientes: can(me, 'config') ? await contarPendientes() : null });
     }
     if (a === 'csv') {
       if (!can(me, 'exportar')) deny();
@@ -289,6 +291,11 @@ export default async function handler(req, res) {
     }
 
     // ---------- planilla de Meta → CRM: script listo para pegar, con clave propia ----------
+    if (a === 'entradas_reintentar') {
+      if (!can(me, 'config')) deny();
+      const r = await reintentarPendientes(100);
+      return json(res, 200, { ok: true, ...r, pendientes: await contarPendientes() });
+    }
     if (a === 'planilla_script') {
       if (!can(me, 'config')) deny();
       const clave = await tx(db => { db.secretos = db.secretos || {}; if (!db.secretos.planilla || d.nueva) db.secretos.planilla = 'pl_' + rid(16); return db.secretos.planilla; });
@@ -426,7 +433,7 @@ function bootData(db, me) {
   return {
     ok: true, version: db.meta.version, me: { ...pubUser(me), perms: perms(me) },
     roles: ROLES, users: db.users.map(pubUser), etapas: ETAPAS, etapa_n: ETAPA_N, canales: CANALES, labels: LABEL, proyecto: PANTALLA, triggers: TRIGGERS, acciones: ACCIONES, condiciones: CONDICIONES,
-    config: db.config, leads, quotes: db.quotes.filter(q => ids.has(q.lead_id)), integraciones: { ...INTEG(), ia: aiOn() }, ultimo_tick: db.meta.ultimo_tick, planilla_ultimo: db.meta.planilla_ultimo || null, migrados: db.meta.migrados,
+    config: db.config, leads, quotes: db.quotes.filter(q => ids.has(q.lead_id)), integraciones: { ...INTEG(), ia: aiOn() }, ultimo_tick: db.meta.ultimo_tick, planilla_ultimo: db.meta.planilla_ultimo || null, web_ultimo: db.meta.web_ultimo || null, migrados: db.meta.migrados,
     prioridad: priorities(db, leads), pauta: (db.coach || {})[me.id] || null, modelo: MODEL,
     brk: Object.fromEntries(leads.map(l => [l.id, brochureKey(l.id)])), // link al brochure personal de cada lead
     marketing: can(me, 'reportes') ? { ...db.marketing, conectores: CONECTORES() } : null,
