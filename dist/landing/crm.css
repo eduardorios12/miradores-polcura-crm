@@ -271,3 +271,6 @@ dialog .cotz{margin-bottom:12px}dialog .cz-step{border:1px solid var(--line)}dia
 /* avisos push: franja en Inicio */
 .pushban{display:flex;align-items:center;gap:12px;background:#fff;border-left:4px solid var(--tierra);padding:12px 14px;margin:0 0 16px}.pushban .pbi{font-size:22px}.pushban div{flex:1;min-width:0}.pushban b{display:block;font-weight:600;font-size:14px}.pushban small{color:var(--mut);font-size:12px}.pushban .x{background:none;border:0;font-size:20px;color:var(--mut);cursor:pointer;padding:0 4px}
 @media (max-width:600px){.pushban{flex-wrap:wrap}.pushban div{flex-basis:calc(100% - 70px)}}
+/* tarjeta de confirmación de acciones del asistente */
+.acccard{margin:8px 0 4px;padding:10px 12px;border:1px solid #d9d6cc;background:#fff;border-radius:8px}.acccard ul{list-style:none;margin:0 0 6px;padding:0}.acccard li{display:flex;gap:8px;margin:0 0 6px;font-size:14px}.acccard li span{flex:0 0 18px;text-align:center}
+.acccard.pend{border-color:var(--c6)}.acccard.hecho{border-color:#9bc59d;background:#f3faf3}.acccard.cancelado{opacity:.7}.acccard .okt{color:#2e7d32;font-weight:700;margin:0}.acccard .fend{gap:8px;margin-top:6px}.acccard .hint{margin:4px 0 0}

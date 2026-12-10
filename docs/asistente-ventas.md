@@ -39,6 +39,20 @@ Las secuencias se detienen solas cuando el lead cambia de etapa. Al activarse, e
 - Para voces más naturales en iPhone/Mac: Ajustes › Accesibilidad › Contenido leído › Voces › Español › descargar una voz "Mejorada" o "Premium" (gratis). El CRM la toma sola.
 - Se descartó ElevenLabs (Benjamín) para no gastar créditos por cada respuesta.
 
+## El asistente hace cambios (modo acciones)
+
+Además de aconsejar, el asistente del chat (menú Asistente y «✦ Consejo» de cada ficha) puede operar el CRM, por escrito o por voz:
+
+- **Consultas, al tiro:** «búscame a Eduardo Ríos» → lo busca en Contactos y cuenta su etapa, lo pendiente y lo último que pasó.
+- **Cambios y envíos, solo con confirmación:** cambiar etapa, agendar o mover la visita, corregir datos, reasignar, crear o marcar tareas, registrar una llamada o visita, agregar notas, enviar WhatsApp o correo con el texto dictado, crear y enviar una cotización, marcar una cotización aceptada/rechazada/anulada e ingresar un cliente nuevo.
+- Antes de ejecutar, el asistente lee lo que hará y aparece una tarjeta con **Confirmar / Cancelar**. También se confirma diciendo o escribiendo «sí», «dale», «envíalo»… y se cancela con «no». Si en vez de confirmar se le pide otra cosa, lo preparado se descarta.
+- Lo confirmado se ejecuta con las mismas acciones de la ficha: respeta los permisos de cada usuario y queda en el historial del cliente. No puede borrar clientes ni tocar usuarios o configuración.
+- **WhatsApp:** sin la API de WhatsApp Business, al confirmar se abre WhatsApp con el mensaje escrito (si se confirmó por voz y el iPhone no deja abrirlo solo, aparece el botón «Abrir WhatsApp»). El envío queda registrado en el historial.
+- **Correo:** con `RESEND_API_KEY` sale directo desde el CRM (acción `lead_email`); sin ella se abre la app de correo con el mensaje listo.
+- El asistente recuerda de qué cliente se viene hablando en la conversación, para no buscarlo de nuevo en cada orden.
+
+Código: `api/_agente.js` (herramientas y conversación con Claude), acción `coach_ask` en `api/crm.js`, tarjeta y confirmación por voz en `chatUI` de `dist/landing/crm.js`.
+
 ## Web app (instalar en el celular)
 
 - En el iPhone: abrir /crm en Safari › Compartir › Agregar a inicio. Queda con el ícono del paisaje de Miradores de Polcura y abre a pantalla completa. En Android, Chrome ofrece "Instalar app".
