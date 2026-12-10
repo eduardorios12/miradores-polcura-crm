@@ -91,7 +91,7 @@ export function leadCtx(db, l, full) {
   }
   return datos.filter(Boolean).join('\n');
 }
-function proyectoCtx(db) {
+export function proyectoCtx(db) {
   const P = db.config.pago || {};
   const clp = uf => '$' + Math.round(uf * (P.uf || 0)).toLocaleString('es-CL');
   const disp = (db.config.sitios || []).filter(x => x.estado === 'disponible');

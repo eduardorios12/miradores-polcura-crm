@@ -1250,33 +1250,87 @@
     });
   }
   const CHAT = {};
+  // Tarjeta de confirmación de las acciones que preparó el asistente.
+  const ACC_I = { etapa: '➜', visita: '📅', datos: '✎', asignar: '👤', tarea: '☐', tarea_hecha: '✓', actividad: '☎', nota: '🗒', whatsapp: '💬', correo: '✉', cotizacion: '📄', cotizacion_estado: '📄', nuevo: '＋' };
+  function accCard(m, i) {
+    if (!m.acc || !m.acc.length) return '';
+    const E = { ejecutando: '<p class="hint">Ejecutando…</p>', hecho: '<p class="okt">✓ Hecho</p>', cancelado: '<p class="hint">Cancelado: no se hizo nada</p>' };
+    return '<div class="acccard ' + m.est + '"><ul>' + m.acc.map(a => '<li><span>' + (ACC_I[a.tipo] || '•') + '</span><div>' + esc(a.resumen) + '</div></li>').join('') + '</ul>' +
+      (m.est === 'pend' ? '<div class="fend"><button type="button" class="btn sm line" data-acc="no" data-i="' + i + '">Cancelar</button><button type="button" class="btn sm dark" data-acc="ok" data-i="' + i + '">Confirmar</button></div><p class="hint">También puedes decir «sí» o «no».</p>' : E[m.est] || '') +
+      (m.error ? '<p class="red">No se pudo: ' + esc(m.error) + '</p>' : '') +
+      ((m.links || []).length ? '<div class="fend">' + m.links.map(u => '<a class="btn sm ' + (/^mailto:/.test(u) ? 'line' : 'wa') + '" target="_blank" rel="noopener" href="' + esc(u) + '">' + (/^mailto:/.test(u) ? 'Abrir correo' : 'Abrir WhatsApp') + '</a>').join('') + '</div>' : '') + '</div>';
+  }
   function chatUI(box, l) {
     const H = CHAT[l ? l.id : '_'] = CHAT[l ? l.id : '_'] || [], first = l ? esc(l.nombre.split(' ')[0]) : '';
     const sug = l ? ['¿Qué hago ahora con ' + l.nombre.split(' ')[0] + '?', 'Redáctame el próximo WhatsApp', '¿Cómo respondo si dice que está caro?', '¿Cómo le ofrezco la reserva?']
       : ['¿A quién llamo primero hoy?', 'Dame un guion para la primera llamada', '¿Cómo respondo "lo voy a pensar"?', 'Mensaje para pedir un referido'];
     box.innerHTML = '<div class="chat"><div class="chatlog"></div>' +
       (S.integraciones.ia ? '<div class="chips csug">' + sug.map(x => '<button type="button" class="chip">' + esc(x) + '</button>').join('') + '</div>' +
-        '<form class="chatf"><textarea name="q" rows="2" placeholder="Pregúntale al asistente' + (l ? ' sobre ' + first : '') + '… o toca 🎙 y habla"></textarea><button type="button" class="btn line mic" title="Hablar">🎙</button><button class="btn ai">Enviar</button></form>' +
+        '<form class="chatf"><textarea name="q" rows="2" placeholder="Pregúntale o pídele algo al asistente' + (l ? ' sobre ' + first : '') + '… o toca 🎙 y habla"></textarea><button type="button" class="btn line mic" title="Hablar">🎙</button><button class="btn ai">Enviar</button></form>' +
         '<div class="vozrow"><label class="chkl voz"><input type="checkbox"' + (VOZ.on() ? ' checked' : '') + '> 🔊 Leer las respuestas en voz alta</label><select class="vozsel" title="Voz" hidden></select></div>'
         : '<p class="hint">El chat con IA se activa con la llave ANTHROPIC_API_KEY en Vercel (ver docs/asistente-ventas.md).</p>') + '</div>';
     const log = $('.chatlog', box), f = $('.chatf', box);
     const paint = () => {
-      log.innerHTML = H.map((m, i) => '<div class="cm ' + m.role + (m.wait ? ' thinking' : '') + '">' + (m.role === 'assistant' ? md(m.content) + (m.wait || m.err || !VOZ.ok ? '' : '<button type="button" class="oir" data-i="' + i + '" title="Escuchar">🔊 Escuchar</button>') : esc(m.content)) + '</div>').join('') ||
+      log.innerHTML = H.map((m, i) => '<div class="cm ' + m.role + (m.wait ? ' thinking' : '') + '">' + (m.role === 'assistant' ? md(m.content) + accCard(m, i) + (m.wait || m.err || !VOZ.ok ? '' : '<button type="button" class="oir" data-i="' + i + '" title="Escuchar">🔊 Escuchar</button>') : esc(m.content)) + '</div>').join('') ||
         '<p class="hint">' + (l ? 'Conozco la ficha de ' + esc(l.nombre) + ': respuestas del formulario, tareas, notas, historial y cotizaciones.' : (pteam() ? 'Conozco los leads del equipo' : 'Conozco tus leads') + ' en Contactos (nombre, teléfono, email, etapa, tareas y visitas), el manual de ventas, los sitios y las condiciones de pago.') + '</p>';
-      bindCopy(log); $$('.oir', log).forEach(b => b.onclick = () => VOZ.decir(H[+b.dataset.i].content, true)); log.scrollTop = log.scrollHeight;
+      bindCopy(log); $$('.oir', log).forEach(b => b.onclick = () => VOZ.decir(H[+b.dataset.i].content, true));
+      $$('[data-acc]', log).forEach(b => b.onclick = () => { const m = H[+b.dataset.i]; if (b.dataset.acc === 'ok') confirmar(m, true); else cancelar(m); });
+      log.scrollTop = log.scrollHeight;
     };
     paint(); if (!f) return;
     const vz = $('.voz input', box), vs = $('.vozsel', box); vz.onchange = () => { VOZ.set(vz.checked); if (vz.checked) VOZ.unlock(); else VOZ.callar(); };
     if (vs && VOZ.ok) { VOZ.fillSel(vs); vs.onchange = () => VOZ.elegir(vs.value); }
     VOZ.mic($('.mic', box), f.q, txt => send(txt));
+    // Acciones que preparó el asistente: se ejecutan con las mismas acciones del CRM (y sus permisos), solo al confirmar.
+    const pendiente = () => { const m = H.filter(x => x.role === 'assistant').slice(-1)[0]; return m && m.acc && m.acc.length && m.est === 'pend' ? m : null; };
+    const SI = /^\s*(s[ií]+|sip|dale|ok|okey|okay|confirm\w*|env[ií]\w*|hazlo|h[aá]gale|h[aá]galo|ya|listo|claro|correcto|ejecut\w*|afirmativo|de una|perfecto|adelante|procede|exacto|eso)(?=$|[\s,.;:!¡?¿])/i;
+    const NO = /^\s*(no|nop|cancel\w*|espera|para|mejor no|todav[ií]a no|olv[ií]dalo|d[eé]jalo)(?=$|[\s,.;:!¡?¿])/i;
+    const cancelar = m => { if (m.est !== 'pend') return; m.est = 'cancelado'; m.nota = '[Cancelado: ' + m.acc.map(a => a.resumen).join(' · ') + ']'; paint(); if (VOZ.on()) VOZ.decir('Cancelado. No hice nada.', true); };
+    const confirmar = async (m, gesto) => {
+      if (m.est !== 'pend') return; m.est = 'ejecutando'; paint();
+      const hechas = [], links = [];
+      // En el iPhone otra app solo se abre dentro de un toque: el WhatsApp dictado se abre antes de guardar.
+      // Si el navegador lo bloquea (confirmación por voz), queda el botón «Abrir WhatsApp».
+      const abrir = url => { if (!url) return; let w = null; try { w = window.open(url, '_blank'); } catch (e) {} if (!w || !gesto) links.push(url); };
+      try {
+        for (const a of m.acc) {
+          if (a.tipo === 'whatsapp') abrir(a.abrir);
+          let q = null;
+          for (const p of a.pasos) {
+            const data = JSON.parse(JSON.stringify(p.data)); if (data.id === '$quote') data.id = q ? q.id : '';
+            const r = await api(p.api, data); if (!r.ok) throw new Error(r.error || 'No se pudo');
+            merge(r); if (r.quote) q = r.quote;
+          }
+          const ld = byId(a.lead_id), pl = id => S.config.plantillas.find(x => x.id === id);
+          if (a.tipo === 'cotizacion' && ld && q) {
+            if (a.via === 'whatsapp') abrir(waLink(ld, fill(pl('wa_cotizacion') ? pl('wa_cotizacion').texto : '{{link_cotizacion}}', ld, q)));
+            else if (!a.correo_directo) { const p = pl('em_cotizacion'); abrir('mailto:' + (ld.email || '') + '?subject=' + encodeURIComponent(fill(p ? p.asunto : 'Cotización', ld, q)) + '&body=' + encodeURIComponent(fill(p ? p.texto : '{{link_cotizacion}}', ld, q))); }
+          }
+          if (a.tipo === 'correo' && a.abrir) abrir(a.abrir);
+          hechas.push(a.resumen);
+        }
+        m.est = 'hecho'; m.links = links; m.nota = '[Confirmado y hecho: ' + hechas.join(' · ') + ']';
+        paint(); if (l && $('#drawer').classList.contains('on') && location.hash.slice(1) === l.id) openLead(l.id);
+        const ap = links.length ? (links.some(u => /^mailto:/.test(u)) ? ' Toca «Abrir correo» y envíalo.' : ' Toca «Abrir WhatsApp» y envíalo.') : '';
+        toast('Hecho'); if (VOZ.on()) VOZ.decir('Listo, hecho.' + ap, true);
+      } catch (e) {
+        m.est = hechas.length ? 'hecho' : 'error'; m.links = links; m.error = e.message;
+        m.nota = (hechas.length ? '[Confirmado y hecho: ' + hechas.join(' · ') + '] ' : '') + '[No se pudo: ' + e.message + ']';
+        paint(); if (VOZ.on()) VOZ.decir('No se pudo. ' + e.message, true);
+      }
+    };
     const send = q => {
       q = (q || '').trim(); if (!q || $('button.ai', f).disabled) return;
       VOZ.callar(); if (VOZ.on()) VOZ.unlock();
-      const hist = H.filter(m => !m.err).map(m => ({ role: m.role, content: m.content }));
+      const pm = pendiente();
+      if (pm && q.length < 60 && SI.test(q) && !NO.test(q) && !/\b(pero|cambi|mejor|en vez|antes|agrega|corrig)/i.test(q)) { H.push({ role: 'user', content: q }); f.q.value = ''; return confirmar(pm, false); }
+      if (pm && q.length < 40 && NO.test(q)) { H.push({ role: 'user', content: q }); f.q.value = ''; return cancelar(pm); }
+      if (pm) { pm.est = 'cancelado'; pm.nota = '[Cancelado: no se confirmó]'; }
+      const hist = H.filter(m => !m.err).map(m => ({ role: m.role, content: m.content + (m.nota ? '\n' + m.nota : '') }));
       H.push({ role: 'user', content: q }); const ans = { role: 'assistant', content: 'Pensando…', wait: true }; H.push(ans); paint();
       f.q.value = ''; $('button.ai', f).disabled = true;
-      const end = (txt, err) => { ans.content = txt; ans.wait = false; if (err) { ans.err = true; H[H.length - 2].err = true; } $('button.ai', f).disabled = false; paint(); if (!err && VOZ.on()) VOZ.decir(txt); };
-      api('coach_ask', { pregunta: q, lead_id: l ? l.id : '', hist, equipo: pteam() }).then(r => r.ok ? end(r.txt) : end('⚠️ ' + (r.error || 'No se pudo responder'), true)).catch(() => end('⚠️ Sin conexión', true));
+      const end = (txt, err, acc) => { ans.content = txt; ans.wait = false; if (acc && acc.length) { ans.acc = acc; ans.est = 'pend'; } if (err) { ans.err = true; H[H.length - 2].err = true; } $('button.ai', f).disabled = false; paint(); if (!err && VOZ.on()) VOZ.decir(txt); };
+      api('coach_ask', { pregunta: q, lead_id: l ? l.id : '', hist, equipo: pteam(), foco: H.foco || [] }).then(r => { if (r.ok && r.foco) H.foco = r.foco; return r; }).then(r => r.ok ? end(r.txt, false, r.acciones) : end('⚠️ ' + (r.error || 'No se pudo responder'), true)).catch(() => end('⚠️ Sin conexión', true));
     };
     f.onsubmit = e => { e.preventDefault(); send(f.q.value); };
     f.q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700) { e.preventDefault(); send(f.q.value); } });

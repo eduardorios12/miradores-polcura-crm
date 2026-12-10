@@ -2,7 +2,8 @@
 import { ETAPAS, ETAPA_N, CANALES, LABEL, lbl, json, body, clean, qp, score, normTel, normMail, rid, today, addDays, INTEG, sendEmail, sendBrochure, brochureKey, ufHoy, aplicarUf } from './_lib.js';
 import { load, tx, NOWRITE, ROLES, can, perms, canSee, canEdit, pubUser, hashPw, checkPw, checkMaster, sessionCookie, LOGOUT, sessionUser, hist, setEtapa, upsertLead, fixLead, userName } from './_db.js';
 import { fire, tick, runFx, applyFxLog, TRIGGERS, ACCIONES, CONDICIONES, vars, render } from './_auto.js';
-import { priorities, pautaDia, consejo, aiOn, MODEL } from './_coach.js';
+import { priorities, pautaDia, aiOn, MODEL } from './_coach.js';
+import { agente } from './_agente.js';
 import { PROYECTO, PANTALLA, CAL } from './_proyecto.js';
 import { planillaScript } from './_planilla.js';
 import { contarPendientes } from './_entradas.js';
@@ -212,6 +213,20 @@ export default async function handler(req, res) {
       return json(res, 200, { ok: true, ...r });
     }
 
+    // Correo libre a un cliente (lo usa el asistente al confirmar). Sale por Resend; sin Resend la pantalla abre la app de correo.
+    if (a === 'lead_email') {
+      if (!INTEG().email) return json(res, 200, { ok: false, error: 'El correo directo necesita RESEND_API_KEY en Vercel' });
+      if (!clean(d.asunto) || !clean(d.texto)) return json(res, 400, { ok: false, error: 'Falta el asunto o el texto' });
+      const r = await commit((db, push) => {
+        const l = db.leads.find(x => x.id === d.id); if (!l || !canEdit(me, l)) deny(); if (!l.email) throw new E(400, 'El cliente no tiene email');
+        push([{ kind: 'email', lead: l.id, to: l.email, subject: clean(d.asunto, 200), text: String(d.texto).slice(0, 8000), label: clean(d.asunto, 120), replyTo: me.email }]);
+        firstContact(l, me); if (l.etapa === 'nuevo') { setEtapa(l, 'contactado', me.nombre); push(fire(db, l, 'etapa')); }
+        l.actualizado = new Date().toISOString();
+        return { lead: l };
+      });
+      return json(res, 200, { ok: true, ...(await load().then(db => ({ lead: db.leads.find(x => x.id === r.lead.id) })) ) });
+    }
+
     if (a === 'wa_send') {
       const l = db.leads.find(x => x.id === d.id); if (!l || !canEdit(me, l)) deny();
       const r = await sendBrochure(l);
@@ -337,8 +352,9 @@ export default async function handler(req, res) {
       if (!clean(d.pregunta)) return json(res, 400, { ok: false, error: 'Escribe tu pregunta' });
       const eq = can(me, 'ver_todo') && (!!d.equipo || !db.leads.some(l => l.responsable_id === me.id && !['vendido', 'perdido'].includes(l.etapa)));
       const cartera = lead ? [] : db.leads.filter(l => eq ? canSee(me, l) : l.responsable_id === me.id).map(fixLead);
-      const txt = await consejo(db, me, { pregunta: d.pregunta, lead: lead && fixLead(lead), hist: Array.isArray(d.hist) ? d.hist : [], cartera, equipo: eq });
-      return json(res, 200, { ok: true, txt });
+      // El asistente responde y, si se lo piden, prepara acciones que la pantalla ejecuta solo cuando el usuario confirma.
+      const r = await agente(db, me, { pregunta: d.pregunta, lead: lead && fixLead(lead), hist: Array.isArray(d.hist) ? d.hist : [], cartera, equipo: eq, foco: d.foco });
+      return json(res, 200, { ok: true, txt: r.txt, acciones: r.acciones, foco: r.foco });
     }
 
     // ---------- usuarios ----------
