@@ -3,6 +3,13 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/crm",
+      "permanent": false
+    }
+  ],
   "crons": [
     {
       "path": "/api/hook?a=cron",
