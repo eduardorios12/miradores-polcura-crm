@@ -82,6 +82,7 @@ h2.l{font:700 22px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;color
 .mh span{font-size:12px;color:var(--mute);text-align:right}.mr span{font-size:13px;color:var(--mute)}.mr b{font-size:13px;text-align:right;font-weight:600}
 .mr{border-top:.5px solid var(--sep)}.mr.tot b{color:var(--o);font-weight:700}.mr.tot span{color:var(--ink);font-weight:600}
 #mseg button{font-size:13px}
+.ttm{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 4px}.ttm span{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.ttm span b{color:var(--ink);font-weight:600;margin-left:4px}.ttm span.on{border-color:rgba(100,210,255,.5);background:rgba(100,210,255,.14)}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .list{margin:0 -18px}
 .it{padding:14px 18px;border-top:.5px solid var(--sep);animation:fade .35s ease both}
@@ -176,6 +177,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;background:radial-gra
 <div class="seg" id="tabs"><div class="thumb"></div><button data-v="0">Meta</button><button data-v="1">Físico</button><button data-v="2">Medios</button><button data-v="3">Total</button></div>
 <div id="mwrap" hidden><div class="seg" id="mseg"><div class="thumb"></div><button data-v="-1">Todo</button><button data-v="0">Dic</button><button data-v="1">Ene</button><button data-v="2">Feb</button><button data-v="3">Mar</button></div><p class="note" id="mnote" style="margin:0 0 4px"></p></div>
 <div class="tt"><div><small id="ttl"></small><b id="ttv"></b></div><span id="ttd"></span></div>
+<div class="ttm" id="ttm"></div>
 <div class="list" id="list"></div>
 </section>
 <section class="card"><h2 class="l">Embudo a la fecha</h2>
@@ -265,11 +267,14 @@ function render(){
  curveTo(weeks());
  const R=results(sat),Rf=results(sat,true);
  const GT=G.map(g=>[sum(g.items.map(it=>sum(months(it,st[it.k])))),sum(g.items.map(it=>sum(months(it,it.floor))))]);
- if(tab===0)$('mnote').textContent=msel<0?'Mueves el valor diario de toda la temporada. Elige un mes para darle un valor distinto.':'Ajustando solo '+['diciembre (12 días)','enero (31 días)','febrero (28 días)','marzo (15 días)'][msel]+'. Total Meta del mes: '+clp(sum(G[0].items.map(it=>months(it,st[it.k])[msel])));
+ if(tab===0)$('mnote').textContent=msel<0?'Mueves el valor diario de toda la temporada. Elige un mes para darle un valor distinto.':'Ajustando solo '+['diciembre (12 días)','enero (31 días)','febrero (28 días)','marzo (15 días)'][msel]+'.';
  if(tab===3&&$('mt')){const GM=G.map(g=>{const m=[0,0,0,0];g.items.forEach(it=>months(it,st[it.k]).forEach((v,i)=>m[i]+=v));return m});const TM=[0,1,2,3].map(i=>GM[0][i]+GM[1][i]+GM[2][i]);const M=v=>v?'$'+(v/1e6).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})+'M':'–';
   $('mt').innerHTML=`<div class="mh"><span></span>${MES.map(m=>`<span>${m}</span>`).join('')}</div>`+G.map((g,i)=>`<div class="mr"><span>${g.t}</span>${GM[i].map(v=>`<b>${M(v)}</b>`).join('')}</div>`).join('')+`<div class="mr tot"><span>Total</span>${TM.map(v=>`<b>${M(v)}</b>`).join('')}</div>`}
  if(tab===3){const T2=sum(GT.map(x=>x[0]));GT.forEach(([c,f],i)=>{roll($('gt-'+i),c,clp);$('gd-'+i).textContent=c>f?'+'+clp(c-f)+' sobre el piso':'en el piso';$('gd-'+i).className=c>f?'up':'';$('sp-'+i).textContent=(T2?c/T2*100:0).toFixed(1).replace('.',',')+' % del total';$('sb-'+i).style.width=(T2?c/T2*100:0)+'%'})}
- const gi=tab===3?ALL:G[tab].items,gt=sum(gi.map(it=>sum(months(it,st[it.k])))),gf=sum(gi.map(it=>sum(months(it,it.floor))));$('ttl').textContent=tab===3?'Total general de la temporada':'Total '+G[tab].t+' en la temporada';roll($('ttv'),gt,clp);$('ttd').textContent=gt>gf?'+'+clp(gt-gf)+' sobre el piso':'en el piso';
+ const gi=tab===3?ALL:G[tab].items,gt=sum(gi.map(it=>sum(months(it,st[it.k])))),gf=sum(gi.map(it=>sum(months(it,it.floor))));const MN=['Diciembre','Enero','Febrero','Marzo'],gm=[0,0,0,0];gi.forEach(it=>months(it,st[it.k]).forEach((v,i)=>gm[i]+=v));const gfm=[0,0,0,0];gi.forEach(it=>months(it,it.floor).forEach((v,i)=>gfm[i]+=v));
+ if(tab===0&&msel>=0){$('ttl').textContent='Total Meta en '+MN[msel].toLowerCase()+' · temporada '+clp(gt);roll($('ttv'),gm[msel],clp);$('ttd').textContent=gm[msel]>gfm[msel]?'+'+clp(gm[msel]-gfm[msel])+' sobre el piso':'en el piso'}
+ else{$('ttl').textContent=tab===3?'Total general de la temporada':'Total '+G[tab].t+' en la temporada';roll($('ttv'),gt,clp);$('ttd').textContent=gt>gf?'+'+clp(gt-gf)+' sobre el piso':'en el piso'}
+ $('ttm').innerHTML=gm.map((v,i)=>v?`<span class="${tab===0&&msel===i?'on':''}">${MN[i]}<b>${clp(v)}</b></span>`:'').join('');
  if(!$('res').children.length)$('res').innerHTML=Object.keys(KPI).map(k=>`<div class="r"><small>${KPI[k].n}</small><b id="rk-${k}"></b><span id="rc-${k}"></span><em id="re-${k}"></em></div>`).join('');
  for(const k in KPI){roll($('rk-'+k),R[k].r,num);$('rc-'+k).textContent=clp(R[k].c)+' '+KPI[k].u;const d=R[k].r-Rf[k].r;$('re-'+k).textContent=d>0.5?'+'+num(d)+' sobre el piso':''}
  try{localStorage.setItem('polcura-verano-app',JSON.stringify({st,sound}))}catch(e){}
