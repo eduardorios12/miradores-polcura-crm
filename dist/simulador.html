@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1B4D3A">
+<meta name="theme-color" content="#07111c">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -81,16 +81,60 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--o);outline-offs
 .toast.on{transform:translate(-50%,0)}
 @media(max-width:430px){.res{grid-template-columns:1fr}.r{display:grid;grid-template-columns:1fr auto;align-items:center}.r b{grid-row:1/3;grid-column:2;text-align:right}.v{min-width:80px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* === Estética macOS pro === */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#07111c;--card:rgba(255,255,255,.055);--ink:#eef6ff;--mute:#8fa3b8;--sep:rgba(255,255,255,.09);--fill:rgba(255,255,255,.07);--o:#64d2ff;--gl:#64d2ff;--t:#d9dee6;--tl:#9be3ff;--g:#0b84d8}
+body{background:radial-gradient(900px 500px at 85% -5%,rgba(100,210,255,.20),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(10,132,255,.14),transparent 60%),linear-gradient(180deg,#0a1726 0%,#07111c 60%);background-attachment:fixed;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif}
+.hero{background:none;padding-bottom:28px}
+.hero:after{display:none}
+.win{display:flex;gap:8px;align-items:center;margin-bottom:18px}
+.win i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 0 1px 1px rgba(255,255,255,.35)}
+.win i:nth-child(1){background:#ff5f57}.win i:nth-child(2){background:#febc2e}.win i:nth-child(3){background:#28c840}
+.win span{margin-left:10px;font-size:13px;color:var(--mute);letter-spacing:.2px}
+.top{opacity:1}
+.eyebrow{font-size:13px;font-weight:600;color:var(--o);letter-spacing:.4px;margin-top:6px}
+h1{margin-top:4px;background:linear-gradient(180deg,#fff 0%,#c9d6e3 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.big{background:linear-gradient(180deg,#ffffff 10%,#9fdcff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(100,210,255,.25))}
+.aprox{font-size:15px;color:var(--mute);margin-top:16px}
+.pill{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:var(--ink)}
+.pill.up{background:linear-gradient(180deg,rgba(100,210,255,.28),rgba(10,132,255,.22));border-color:rgba(100,210,255,.45)}
+.icon{background:linear-gradient(180deg,#f4f6f9,#b9bfc8);color:#24303c;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 4px 12px rgba(0,0,0,.4)}
+main{margin-top:0}
+.card{border:1px solid rgba(255,255,255,.09);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 20px 50px rgba(0,0,0,.35)}
+h2{color:var(--mute)}
+.col{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.col i{background:linear-gradient(180deg,#9be3ff,#0a84ff);box-shadow:0 0 18px rgba(100,210,255,.35)}
+.col u{background:linear-gradient(180deg,#ffffff,#aeb6c1)}
+.r{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.08)}
+.r b{color:#fff;text-shadow:0 0 22px rgba(100,210,255,.35)}
+.seg{background:rgba(0,0,0,.35);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.seg .thumb{background:linear-gradient(180deg,#5b6672,#3a434d);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(0,0,0,.4)}
+.v{color:var(--o)}
+input[type=range]{height:34px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#0a84ff 0%,#64d2ff var(--p),rgba(0,0,0,.45) var(--p));box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.06)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#0a84ff 0%,#64d2ff var(--p),rgba(0,0,0,.45) var(--p));box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+input[type=range]::-webkit-slider-thumb{width:30px;height:30px;margin-top:-12px;background:radial-gradient(circle at 50% 30%,#ffffff 0%,#eef1f5 25%,#c3c9d1 60%,#9aa2ad 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.4),0 4px 10px rgba(0,0,0,.55),0 0 14px rgba(100,210,255,.25)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;background:radial-gradient(circle at 50% 30%,#ffffff 0%,#eef1f5 25%,#c3c9d1 60%,#9aa2ad 100%);box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(0,0,0,.55)}
+.stp{background:linear-gradient(180deg,#eef1f5,#b8bec7);box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(0,0,0,.45)}
+.stp button{color:#1f2a35}
+.stp button+button{border-left:1px solid rgba(0,0,0,.18)}
+.stp button:active{background:rgba(0,0,0,.12)}
+.btn{background:linear-gradient(180deg,#eef1f5,#b8bec7);color:#1f2a35;box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(0,0,0,.45)}
+.btn.pri{background:linear-gradient(180deg,#64d2ff,#0a84ff);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(10,132,255,.45)}
+.tt b{color:#fff}
+.toast{background:rgba(20,32,46,.92);border:1px solid rgba(255,255,255,.12)}
 </style></head><body>
 <header class="hero"><div class="w">
-<div class="top"><span>Miradores de Polcura</span><button class="icon" id="snd" aria-label="Sonido activado"></button></div>
+<div class="top"><div class="win" aria-hidden="true"><i></i><i></i><i></i><span>Miradores de Polcura</span></div><button class="icon" id="snd" aria-label="Sonido activado"></button></div>
+<div class="eyebrow">Inversión publicitaria</div>
 <h1>Temporada de verano</h1>
 <div class="sub">20 de diciembre al 15 de marzo · 86 días · neto</div>
-<div class="big" id="total">$0</div>
+<div class="aprox">Aprox.</div>
+<div class="big" id="total" style="margin-top:4px">$0</div>
 <div class="pills"><span class="pill" id="floorP">Piso $0</span><span class="pill up" id="deltaP">+$0 sobre el piso</span></div>
 </div></header>
 <main class="w">
-<section class="card"><h2>Inversión por mes</h2><div class="months" id="months"></div><p class="note">Verde: piso. Dorado: lo que agregas.</p></section>
+<section class="card"><h2>Inversión por mes</h2><div class="months" id="months"></div><p class="note">Celeste: piso. Plateado: lo que agregas.</p></section>
 <section class="card">
 <h2 class="l">Resultados estimados</h2>
 <p class="note" style="margin:0 0 12px">Con el costo real de Meta del 20-nov al 15-dic. Al subir la inversión, el costo por resultado sube un 15 % cada vez que se duplica lo que se invierte hoy, porque el público se satura.</p>
@@ -168,7 +212,7 @@ function render(){
  ALL.forEach(it=>{const c=months(it,st[it.k]),f=months(it,it.floor);c.forEach((x,i)=>cur[i]+=x);f.forEach((x,i)=>flo[i]+=x);
   const r=$('r-'+it.k);if(r){r.value=st[it.k];r.style.setProperty('--p',((st[it.k]-it.floor)/(it.max-it.floor)*100)+'%');$('v-'+it.k).textContent=show(it,st[it.k]);
    roll($('t-'+it.k),sum(c),clp);const dd=sum(c)-sum(f),e=$('d-'+it.k);e.textContent=dd>0?'+'+clp(dd):'en el piso';e.className=dd>0?'up':''}});
- const T=sum(cur),F=sum(flo);roll($('total'),T,clp);$('floorP').textContent='Piso '+clp(F);$('deltaP').textContent='+'+clp(T-F)+' sobre el piso';$('deltaP').style.opacity=T>F?1:.55;
+ const T=sum(cur),F=sum(flo);roll($('total'),T,clp);$('floorP').textContent='Piso '+clp(F);$('deltaP').textContent='+'+clp(T-F)+' sobre el piso';$('deltaP').style.opacity=T>F?1:.6;
  const mx=Math.max(...cur);
  if(!$('months').children.length)$('months').innerHTML=MES.map((m,i)=>`<div class="mc"><b id="mb${i}"></b><div class="col"><u id="mu${i}"></u><i id="mi${i}"></i></div><small>${m}</small></div>`).join('');
  MES.forEach((m,i)=>{$('mi'+i).style.height=(flo[i]/mx*100)+'%';$('mu'+i).style.height=((cur[i]-flo[i])/mx*100)+'%';roll($('mb'+i),cur[i]/1e6,v=>'$'+v.toFixed(2).replace('.',',')+'M')});
