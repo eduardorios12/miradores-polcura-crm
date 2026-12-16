@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B4D3A">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Verano · Miradores de Polcura</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B4D3A'/%3E%3Cpath d='M8 44 L24 26 L34 36 L42 28 L56 44Z' fill='%23F2EFE6'/%3E%3Ccircle cx='46' cy='18' r='5' fill='%23B8875A'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F2F2F7,#000);--card:light-dark(rgba(255,255,255,.82),rgba(28,28,30,.82));--ink:light-dark(#1c1c1e,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);--sep:light-dark(rgba(60,60,67,.14),rgba(84,84,88,.5));--fill:light-dark(rgba(120,120,128,.12),rgba(120,120,128,.28));
+--g:#1B4D3A;--gl:light-dark(#1B4D3A,#5cc79a);--o:light-dark(#0C5EA8,#4aa3ff);--t:#B8875A;--tl:light-dark(#9a6b3d,#e0b07f)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.hero{background:radial-gradient(120% 90% at 85% 0%,#2f6b52 0%,#1B4D3A 55%,#123628 100%);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 64px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:auto -10% -40px -10%;height:90px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
+.w{max-width:760px;margin:0 auto;position:relative;z-index:1}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:15px;opacity:.85}
+.icon{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px)}
+.icon svg{width:18px;height:18px}
+h1{font:700 34px/1.1 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:.2px;margin:14px 0 2px}
+.sub{opacity:.8;font-size:15px}
+.big{font:700 clamp(40px,11vw,60px)/1 -apple-system,"SF Pro Display",system-ui,sans-serif;margin:22px 0 6px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:14px;font-variant-numeric:tabular-nums;backdrop-filter:blur(10px)}
+.pill.up{background:rgba(184,135,90,.9)}
+main{padding:0 16px;margin-top:-34px;position:relative;z-index:2}
+.card{background:var(--card);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 0 var(--sep),0 10px 30px rgba(0,0,0,.06);animation:rise .6s cubic-bezier(.2,.9,.25,1.15) both}
+.card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}.card:nth-child(4){animation-delay:.15s}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}}
+h2{font-size:13px;font-weight:600;line-height:1.2;color:var(--mute);margin:0 0 12px;letter-spacing:.1px}
+h2.l{font:700 22px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;color:var(--ink);margin-bottom:4px}
+.months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;height:150px}
+.mc{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.col{width:100%;max-width:56px;border-radius:10px;background:var(--fill);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;height:100px}
+.col i,.col u{display:block;transition:height .55s cubic-bezier(.2,.9,.25,1.2)}
+.col i{background:var(--gl)}.col u{background:var(--t)}
+.mc b{font-size:13px;font-variant-numeric:tabular-nums}.mc small{font-size:12px;color:var(--mute)}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.r{background:var(--fill);border-radius:16px;padding:12px}
+.r small{display:block;font-size:12px;color:var(--mute)}
+.r b{display:block;font:700 26px/1.15 -apple-system,"SF Pro Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:4px 0 2px}
+.r span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.r em{font-style:normal;font-size:12px;color:var(--tl);font-weight:600;display:block}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:2px;position:relative;margin:8px 0 6px}
+.seg button{flex:1;border:0;background:none;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);min-height:34px;border-radius:8px;position:relative;z-index:1;cursor:pointer}
+.seg .thumb{position:absolute;top:2px;bottom:2px;border-radius:8px;background:light-dark(#fff,#636366);box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);transition:left .35s cubic-bezier(.3,1.25,.4,1),width .35s}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.list{margin:0 -18px}
+.it{padding:14px 18px;border-top:.5px solid var(--sep);animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateX(10px)}}
+.it:first-child{border-top:0}
+.ih{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.ih b{font-weight:600}.ih small{display:block;font-size:13px;color:var(--mute)}
+.amt{flex:none;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt b{display:block}.amt small{font-size:12px;color:var(--mute)}.amt small.up{color:var(--tl);font-weight:600}
+.ctl{display:flex;align-items:center;gap:12px;margin-top:10px}
+.v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;min-width:96px;text-align:right;color:var(--o)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:30px;background:transparent;cursor:pointer;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--o) var(--p),var(--fill) var(--p))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--o) var(--p),var(--fill) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;margin-top:-12px;box-shadow:0 3px 8px rgba(0,0,0,.15),0 0 0 .5px rgba(0,0,0,.06);transition:transform .15s}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
+.stp{display:flex;background:var(--fill);border-radius:9px;overflow:hidden;flex:none}
+.stp button{border:0;background:none;width:44px;height:34px;font-size:22px;line-height:1;color:var(--ink);cursor:pointer}
+.stp button+button{border-left:.5px solid var(--sep)}
+.stp button:active{background:var(--sep)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;border-radius:14px;min-height:50px;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;background:var(--fill);color:var(--o);transition:transform .15s}
+.btn.pri{background:var(--g);color:#fff}
+.btn:active{transform:scale(.97)}
+.foot{font-size:12px;color:var(--mute);text-align:center;margin:18px 0 0;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:rgba(30,30,32,.92);color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;backdrop-filter:blur(20px);transition:transform .45s cubic-bezier(.3,1.3,.4,1);z-index:9}
+.toast.on{transform:translate(-50%,0)}
+@media(max-width:430px){.res{grid-template-columns:1fr}.r{display:grid;grid-template-columns:1fr auto;align-items:center}.r b{grid-row:1/3;grid-column:2;text-align:right}.v{min-width:80px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="hero"><div class="w">
+<div class="top"><span>Miradores de Polcura</span><button class="icon" id="snd" aria-label="Sonido activado"></button></div>
+<h1>Temporada de verano</h1>
+<div class="sub">20 de diciembre al 15 de marzo · 86 días · neto</div>
+<div class="big" id="total">$0</div>
+<div class="pills"><span class="pill" id="floorP">Piso $0</span><span class="pill up" id="deltaP">+$0 sobre el piso</span></div>
+</div></header>
+<main class="w">
+<section class="card"><h2>Inversión por mes</h2><div class="months" id="months"></div><p class="note">Verde: piso. Dorado: lo que agregas.</p></section>
+<section class="card">
+<h2 class="l">Resultados estimados</h2>
+<p class="note" style="margin:0 0 12px">Con el costo real de Meta del 20-nov al 15-dic. Al subir la inversión, el costo por resultado sube por saturación del público.</p>
+<div class="res" id="res"></div>
+<div class="seg" id="sat" role="tablist" aria-label="Saturación del público"><div class="thumb"></div><button data-v="0.10">10%</button><button data-v="0.15">15%</button><button data-v="0.20">20%</button></div>
+<p class="note">Optimista 10%, medio 15% o conservador 20%: el costo sube ese % cada vez que se duplica la inversión diaria respecto de lo que se invierte hoy.</p>
+</section>
+<section class="card">
+<h2 class="l">Ajustar ítems</h2>
+<div class="seg" id="tabs"><div class="thumb"></div><button data-v="0">Meta</button><button data-v="1">Físico</button><button data-v="2">Medios</button></div>
+<div class="list" id="list"></div>
+</section>
+<section class="card"><div class="acts"><button class="btn" id="reset">Volver al piso</button><button class="btn pri" id="copy">Copiar resumen</button></div>
+<p class="foot">Cada ítem parte en su piso (Excel del 16-dic) y solo sube.<br>Supuestos de pago: señaléticas, banderas, vía pública, letrero y fotógrafo en diciembre; activaciones en enero y febrero; reel y Local Mac en enero. Influencer + IVA. Local Mac espera cotización.<br>Estimaciones de resultados: referencia, no garantía.</p></section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const MES=['Dic','Ene','Feb','Mar'],DIAS=[12,31,28,15];
+// base: costo real Meta 20-nov a 15-dic; hist: inversión diaria con que se logró ese costo
+const KPI={
+ leads:{n:'Leads',u:'por lead',cost:1341,hist:8000,src:'Campaña de leads: 129 leads, $172.930'},
+ web:{n:'Visitas a la web',u:'por visita',cost:32,hist:5000,src:'Tráfico web: 3.300 visitas, $106.437'},
+ ig:{n:'Visitas al perfil IG',u:'por visita',cost:143,hist:4000,src:'Dos campañas IG: 531 visitas, $75.677'}};
+const G=[
+ {t:'Meta',items:[
+  {k:'trafico',n:'Tráfico a la página',d:'Valor diario',mode:'daily',floor:7000,max:40000,step:1000,kpi:'web'},
+  {k:'ig',n:'Tráfico al perfil de IG',d:'Valor diario',mode:'daily',floor:7000,max:40000,step:1000,kpi:'ig'},
+  {k:'leads',n:'Clientes potenciales',d:'Valor diario',mode:'daily',floor:15000,max:60000,step:1000,kpi:'leads'},
+  {k:'rmk',n:'Remarketing',d:'Valor diario · leads estimados al costo de la campaña de leads (sin historial propio)',mode:'daily',floor:8000,max:40000,step:1000,kpi:'leads'}]},
+ {t:'Físico',items:[
+  {k:'senal',n:'Palomas o señaléticas',d:'$60.000 c/u',mode:'qty',unit:60000,floor:10,max:40,step:1,m:[0]},
+  {k:'band',n:'Banderas vela',d:'$58.000 c/u · restaurantes en convenio',mode:'qty',unit:58000,floor:10,max:40,step:1,m:[0]},
+  {k:'activ',n:'Activaciones Pupuya o Matanzas',d:'Monto mensual · enero y febrero',mode:'amount',floor:700000,max:3000000,step:50000,m:[1,2],per:1},
+  {k:'via',n:'Vía pública (arriendo)',d:'Sin disponibilidad en verano',mode:'amount',floor:0,max:5000000,step:100000,m:[0]},
+  {k:'letrero',n:'Letrero propio',d:'Construcción y arriendo · toda la temporada',mode:'amount',floor:3000000,max:10000000,step:250000,m:[0]}]},
+ {t:'Medios',items:[
+  {k:'localmac',n:'Local Mac',d:'Revista digital y turística · esperando cotización',mode:'amount',floor:0,max:3000000,step:50000,m:[1]},
+  {k:'reel',n:'Reel colaborativo influencer',d:'$500.000 + IVA cada uno',mode:'qty',unit:500000,floor:1,max:6,step:1,m:[1]},
+  {k:'foto',n:'Sesión de fotógrafo',d:'$300.000 · 30 fotos por sesión',mode:'qty',unit:300000,floor:1,max:4,step:1,m:[0]}]}];
+const ALL=G.flatMap(g=>g.items),$=i=>document.getElementById(i);
+const clp=n=>'$'+Math.round(n).toLocaleString('es-CL'),num=n=>Math.round(n).toLocaleString('es-CL');
+const sum=a=>a.reduce((x,y)=>x+y,0);
+let st={},sat=0.15,tab=0,sound=true;
+try{const s=JSON.parse(localStorage.getItem('polcura-verano-app')||'{}');Object.assign(st,s.st||{});if(s.sat)sat=s.sat;if(s.sound===false)sound=false}catch(e){}
+ALL.forEach(it=>st[it.k]=Math.max(it.floor,Math.min(it.max,+(st[it.k]??it.floor))));
+
+// sonidos
+let ac;
+function tone(f,d=.05,v=.05,type='sine',f2){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const tick=()=>tone(2200,.025,.035,'triangle'),pop=()=>tone(520,.09,.06,'sine',880),
+ chime=()=>{tone(880,.18,.05);setTimeout(()=>tone(1320,.25,.04),90)},swoosh=()=>tone(900,.28,.05,'sine',220);
+if(navigator.vibrate===undefined)navigator.vibrate=()=>{};
+
+function months(it,v){const r=[0,0,0,0];
+ if(it.mode==='daily')DIAS.forEach((d,i)=>r[i]=v*d);
+ else if(it.mode==='qty')it.m.forEach(i=>r[i]+=v*it.unit/it.m.length);
+ else it.m.forEach(i=>r[i]+=it.per?v:v/it.m.length);return r}
+// costo por resultado según inversión diaria total del KPI
+function cpr(kpi,daily,e){const K=KPI[kpi];const k=daily/K.hist;return K.cost*(1+e*Math.max(0,Math.log2(k)))}
+function results(e,useFloor){const out={};for(const k in KPI){const its=ALL.filter(i=>i.kpi===k);const daily=sum(its.map(i=>useFloor?i.floor:st[i.k]));let r=0;DIAS.forEach(d=>r+=daily*d/cpr(k,daily,e));out[k]={r,daily,c:daily?cpr(k,daily,e):KPI[k].cost}}return out}
+const show=(it,v)=>it.mode==='daily'?clp(v)+'/día':it.mode==='qty'?v+(v===1?' unidad':' unidades'):clp(v)+(it.per?'/mes':'');
+
+// números animados
+const anim={};
+function roll(el,to,fmt){const from=anim[el.id]??to;anim[el.id]=to;if(from===to||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt(to);return}
+ const t0=performance.now(),D=420;cancelAnimationFrame(el._r);
+ const f=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=fmt(from+(to-from)*e);if(p<1)el._r=requestAnimationFrame(f)};el._r=requestAnimationFrame(f)}
+
+function seg(id,idx){const s=$(id),b=s.querySelectorAll('button'),th=s.querySelector('.thumb');b.forEach((x,i)=>x.setAttribute('aria-selected',i===idx));const t=b[idx];th.style.left=t.offsetLeft+'px';th.style.width=t.offsetWidth+'px'}
+
+function buildList(){const g=G[tab];$('list').innerHTML=g.items.map((it,i)=>`<div class="it" style="animation-delay:${i*40}ms"><div class="ih"><div><b>${it.n}</b><small>${it.d}</small></div><div class="amt"><b id="t-${it.k}"></b><small id="d-${it.k}"></small></div></div><div class="ctl"><input type="range" id="r-${it.k}" aria-label="${it.n}" min="${it.floor}" max="${it.max}" step="${it.step}" data-k="${it.k}"><span class="v" id="v-${it.k}"></span><div class="stp"><button aria-label="Bajar" data-k="${it.k}" data-s="-1">−</button><button aria-label="Subir" data-k="${it.k}" data-s="1">+</button></div></div></div>`).join('');Object.keys(anim).forEach(k=>k.startsWith('t-')&&delete anim[k]);render()}
+
+function render(){
+ const cur=[0,0,0,0],flo=[0,0,0,0];
+ ALL.forEach(it=>{const c=months(it,st[it.k]),f=months(it,it.floor);c.forEach((x,i)=>cur[i]+=x);f.forEach((x,i)=>flo[i]+=x);
+  const r=$('r-'+it.k);if(r){r.value=st[it.k];r.style.setProperty('--p',((st[it.k]-it.floor)/(it.max-it.floor)*100)+'%');$('v-'+it.k).textContent=show(it,st[it.k]);
+   roll($('t-'+it.k),sum(c),clp);const dd=sum(c)-sum(f),e=$('d-'+it.k);e.textContent=dd>0?'+'+clp(dd):'en el piso';e.className=dd>0?'up':''}});
+ const T=sum(cur),F=sum(flo);roll($('total'),T,clp);$('floorP').textContent='Piso '+clp(F);$('deltaP').textContent='+'+clp(T-F)+' sobre el piso';$('deltaP').style.opacity=T>F?1:.55;
+ const mx=Math.max(...cur);
+ if(!$('months').children.length)$('months').innerHTML=MES.map((m,i)=>`<div class="mc"><b id="mb${i}"></b><div class="col"><u id="mu${i}"></u><i id="mi${i}"></i></div><small>${m}</small></div>`).join('');
+ MES.forEach((m,i)=>{$('mi'+i).style.height=(flo[i]/mx*100)+'%';$('mu'+i).style.height=((cur[i]-flo[i])/mx*100)+'%';roll($('mb'+i),cur[i]/1e6,v=>'$'+v.toFixed(2).replace('.',',')+'M')});
+ const R=results(sat),Rf=results(sat,true),lo=results(.20),hi=results(.10);
+ if(!$('res').children.length)$('res').innerHTML=Object.keys(KPI).map(k=>`<div class="r"><small>${KPI[k].n}</small><b id="rk-${k}"></b><span id="rc-${k}"></span><em id="re-${k}"></em></div>`).join('');
+ for(const k in KPI){roll($('rk-'+k),R[k].r,num);$('rc-'+k).textContent=clp(R[k].c)+' '+KPI[k].u+' · rango '+num(lo[k].r)+'–'+num(hi[k].r);const d=R[k].r-Rf[k].r;$('re-'+k).textContent=d>0.5?'+'+num(d)+' sobre el piso':''}
+ try{localStorage.setItem('polcura-verano-app',JSON.stringify({st,sat,sound}))}catch(e){}
+}
+function set(k,v,silent){const it=ALL.find(x=>x.k===k);const nv=Math.max(it.floor,Math.min(it.max,v));if(nv!==st[k]){st[k]=nv;if(!silent)tick();navigator.vibrate(5)}else if(!silent)tone(180,.06,.04,'sine');render()}
+document.addEventListener('input',e=>{const k=e.target.dataset?.k;if(k&&e.target.type==='range')set(k,+e.target.value)});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){const it=ALL.find(x=>x.k===b.dataset.k);set(it.k,st[it.k]+it.step*+b.dataset.s)}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=+b.dataset.v;pop();seg('tabs',tab);buildList()});
+$('sat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sat=+b.dataset.v;pop();seg('sat',[.1,.15,.2].indexOf(sat));render()});
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
+$('reset').addEventListener('click',()=>{ALL.forEach(it=>st[it.k]=it.floor);swoosh();render();toast('Volviste al piso')});
+$('copy').addEventListener('click',async()=>{const R=results(sat);const L=['Presupuesto verano Miradores de Polcura (20-dic al 15-mar), neto'];
+ G.forEach(g=>{L.push('',g.t);g.items.forEach(it=>L.push(`- ${it.n}: ${show(it,st[it.k])} = ${clp(sum(months(it,st[it.k])))}`))});
+ L.push('',`Total: ${$('total').textContent} (+${clp(sum(ALL.map(it=>sum(months(it,st[it.k]))-sum(months(it,it.floor)))))} sobre el piso)`,`Estimado (saturación ${Math.round(sat*100)}%): ${num(R.leads.r)} leads, ${num(R.web.r)} visitas web, ${num(R.ig.r)} visitas al perfil IG`);
+ try{await navigator.clipboard.writeText(L.join('\n'));chime();toast('Resumen copiado')}catch(e){toast('No se pudo copiar')}});
+const SON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',MUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
+function sndIcon(){$('snd').innerHTML=sound?SON:MUT;$('snd').setAttribute('aria-label',sound?'Sonido activado':'Sonido desactivado')}
+$('snd').addEventListener('click',()=>{sound=!sound;sndIcon();if(sound)pop();render()});
+sndIcon();buildList();
+requestAnimationFrame(()=>{seg('tabs',tab);seg('sat',[.1,.15,.2].indexOf(sat))});
+addEventListener('resize',()=>{seg('tabs',tab);seg('sat',[.1,.15,.2].indexOf(sat))});
+}
+</script></body></html>
