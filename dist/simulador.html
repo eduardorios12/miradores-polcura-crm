@@ -77,6 +77,11 @@ h2.l{font:700 22px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;color
 .tt small{display:block;font-size:13px;color:var(--mute)}.tt b{font:700 30px/1.1 -apple-system,"SF Pro Display",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .tt span{font-size:13px;color:var(--tl);font-weight:600;text-align:right}
 .sh{height:6px;border-radius:3px;background:rgba(0,0,0,.4);margin-top:10px;overflow:hidden}.sh i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#0a84ff,#64d2ff);transition:width .5s cubic-bezier(.2,.9,.25,1.1)}
+.mt{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:8px 10px;margin:8px 18px 6px}
+.mh,.mr{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(4,minmax(0,1fr));gap:4px;align-items:center;padding:6px 0;font-variant-numeric:tabular-nums}
+.mh span{font-size:12px;color:var(--mute);text-align:right}.mr span{font-size:13px;color:var(--mute)}.mr b{font-size:13px;text-align:right;font-weight:600}
+.mr{border-top:.5px solid var(--sep)}.mr.tot b{color:var(--o);font-weight:700}.mr.tot span{color:var(--ink);font-weight:600}
+#mseg button{font-size:13px}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .list{margin:0 -18px}
 .it{padding:14px 18px;border-top:.5px solid var(--sep);animation:fade .35s ease both}
@@ -169,6 +174,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;background:radial-gra
 <section class="card">
 <h2 class="l">Ajustar ítems</h2>
 <div class="seg" id="tabs"><div class="thumb"></div><button data-v="0">Meta</button><button data-v="1">Físico</button><button data-v="2">Medios</button><button data-v="3">Total</button></div>
+<div id="mwrap" hidden><div class="seg" id="mseg"><div class="thumb"></div><button data-v="-1">Todo</button><button data-v="0">Dic</button><button data-v="1">Ene</button><button data-v="2">Feb</button><button data-v="3">Mar</button></div><p class="note" id="mnote" style="margin:0 0 4px"></p></div>
 <div class="tt"><div><small id="ttl"></small><b id="ttv"></b></div><span id="ttd"></span></div>
 <div class="list" id="list"></div>
 </section>
@@ -217,7 +223,10 @@ const clp=n=>'$'+Math.round(n).toLocaleString('es-CL'),num=n=>Math.round(n).toLo
 const sum=a=>a.reduce((x,y)=>x+y,0);
 let st={},tab=0,sound=true;const sat=0.15;
 try{const s=JSON.parse(localStorage.getItem('polcura-verano-app')||'{}');Object.assign(st,s.st||{});if(s.sound===false)sound=false}catch(e){}
-ALL.forEach(it=>st[it.k]=Math.max(it.floor,Math.min(it.max,+(st[it.k]??it.floor))));
+const clampV=(it,v)=>Math.max(it.floor,Math.min(it.max,+(v??it.floor)||it.floor));let msel=-1;
+ALL.forEach(it=>{const v=st[it.k];st[it.k]=it.mode==='daily'?[0,1,2,3].map(i=>clampV(it,Array.isArray(v)?v[i]:v)):clampV(it,Array.isArray(v)?v[0]:v)});
+const val=it=>it.mode==='daily'?(msel<0?Math.max(...st[it.k]):st[it.k][msel]):st[it.k];
+const uni=it=>it.mode!=='daily'||st[it.k].every(x=>x===st[it.k][0]);
 
 // sonidos
 let ac;
@@ -227,13 +236,13 @@ const tick=()=>tone(2200,.025,.035,'triangle'),pop=()=>tone(520,.09,.06,'sine',8
 if(navigator.vibrate===undefined)navigator.vibrate=()=>{};
 
 function months(it,v){const r=[0,0,0,0];
- if(it.mode==='daily')DIAS.forEach((d,i)=>r[i]=v*d);
+ if(it.mode==='daily')DIAS.forEach((d,i)=>r[i]=(Array.isArray(v)?v[i]:v)*d);
  else if(it.mode==='qty')it.m.forEach(i=>r[i]+=v*it.unit/it.m.length);
  else it.m.forEach(i=>r[i]+=it.per?v:v/it.m.length);return r}
 // costo por resultado según inversión diaria total del KPI
 function cpr(kpi,daily,e){const K=KPI[kpi];const k=daily/K.hist;return K.cost*(1+e*Math.max(0,Math.log2(k)))}
-function results(e,useFloor){const out={};for(const k in KPI){const its=ALL.filter(i=>i.kpi===k);const daily=sum(its.map(i=>useFloor?i.floor:st[i.k]));let r=0;DIAS.forEach(d=>r+=daily*d/cpr(k,daily,e));out[k]={r,daily,c:daily?cpr(k,daily,e):KPI[k].cost}}return out}
-const show=(it,v)=>it.mode==='daily'?clp(v)+'/día':it.mode==='qty'?v+(v===1?' unidad':' unidades'):clp(v)+(it.per?'/mes':'');
+function results(e,useFloor){const out={};for(const k in KPI){const its=ALL.filter(i=>i.kpi===k);let r=0,sp=0;DIAS.forEach((d,mi)=>{const daily=sum(its.map(i=>useFloor?i.floor:st[i.k][mi]));if(daily>0){r+=daily*d/cpr(k,daily,e);sp+=daily*d}});out[k]={r,c:r?sp/r:KPI[k].cost}}return out}
+const show=(it,v)=>it.mode==='daily'?(Array.isArray(v)?(v.every(x=>x===v[0])?clp(v[0])+'/día':'varía por mes'):clp(v)+'/día'):it.mode==='qty'?v+(v===1?' unidad':' unidades'):clp(v)+(it.per?'/mes':'');
 
 // números animados
 const anim={};
@@ -243,12 +252,12 @@ function roll(el,to,fmt){const from=anim[el.id]??to;anim[el.id]=to;if(from===to|
 
 function seg(id,idx){const s=$(id),b=s.querySelectorAll('button'),th=s.querySelector('.thumb');b.forEach((x,i)=>x.setAttribute('aria-selected',i===idx));const t=b[idx];th.style.left=t.offsetLeft+'px';th.style.width=t.offsetWidth+'px'}
 
-function buildList(){if(tab===3){$('list').innerHTML=G.map((g,i)=>`<div class="it" style="animation-delay:${i*40}ms"><div class="ih"><div><b>${g.t}</b><small id="sp-${i}"></small></div><div class="amt"><b id="gt-${i}"></b><small id="gd-${i}"></small></div></div><div class="sh"><i id="sb-${i}"></i></div></div>`).join('');Object.keys(anim).forEach(k=>k.startsWith('gt-')&&delete anim[k]);render();return}const g=G[tab];$('list').innerHTML=g.items.map((it,i)=>`<div class="it" style="animation-delay:${i*40}ms"><div class="ih"><div><b>${it.n}</b><small>${it.d}</small></div><div class="amt"><b id="t-${it.k}"></b><small id="d-${it.k}"></small></div></div><div class="ctl"><input type="range" id="r-${it.k}" aria-label="${it.n}" min="${it.floor}" max="${it.max}" step="${it.step}" data-k="${it.k}"><span class="v" id="v-${it.k}"></span><div class="stp"><button aria-label="Bajar" data-k="${it.k}" data-s="-1">−</button><button aria-label="Subir" data-k="${it.k}" data-s="1">+</button></div></div></div>`).join('');Object.keys(anim).forEach(k=>k.startsWith('t-')&&delete anim[k]);render()}
+function buildList(){$('mwrap').hidden=tab!==0;if(tab===3){$('list').innerHTML='<div class="mt" id="mt"></div>'+G.map((g,i)=>`<div class="it" style="animation-delay:${i*40}ms"><div class="ih"><div><b>${g.t}</b><small id="sp-${i}"></small></div><div class="amt"><b id="gt-${i}"></b><small id="gd-${i}"></small></div></div><div class="sh"><i id="sb-${i}"></i></div></div>`).join('');Object.keys(anim).forEach(k=>k.startsWith('gt-')&&delete anim[k]);render();return}const g=G[tab];if(tab===0)requestAnimationFrame(()=>seg('mseg',msel+1));$('list').innerHTML=g.items.map((it,i)=>`<div class="it" style="animation-delay:${i*40}ms"><div class="ih"><div><b>${it.n}</b><small>${it.d}</small></div><div class="amt"><b id="t-${it.k}"></b><small id="d-${it.k}"></small></div></div><div class="ctl"><input type="range" id="r-${it.k}" aria-label="${it.n}" min="${it.floor}" max="${it.max}" step="${it.step}" data-k="${it.k}"><span class="v" id="v-${it.k}"></span><div class="stp"><button aria-label="Bajar" data-k="${it.k}" data-s="-1">−</button><button aria-label="Subir" data-k="${it.k}" data-s="1">+</button></div></div></div>`).join('');Object.keys(anim).forEach(k=>k.startsWith('t-')&&delete anim[k]);render()}
 
 function render(){
  const cur=[0,0,0,0],flo=[0,0,0,0];
  ALL.forEach(it=>{const c=months(it,st[it.k]),f=months(it,it.floor);c.forEach((x,i)=>cur[i]+=x);f.forEach((x,i)=>flo[i]+=x);
-  const r=$('r-'+it.k);if(r){r.value=st[it.k];r.style.setProperty('--p',((st[it.k]-it.floor)/(it.max-it.floor)*100)+'%');$('v-'+it.k).textContent=show(it,st[it.k]);
+  const r=$('r-'+it.k);if(r){const vv=val(it);r.value=vv;r.style.setProperty('--p',((vv-it.floor)/(it.max-it.floor)*100)+'%');$('v-'+it.k).textContent=it.mode==='daily'&&msel<0&&!uni(it)?'varía':it.mode==='daily'?clp(vv)+'/día':show(it,vv);
    roll($('t-'+it.k),sum(c),clp);const dd=sum(c)-sum(f),e=$('d-'+it.k);e.textContent=dd>0?'+'+clp(dd):'en el piso';e.className=dd>0?'up':''}});
  const T=sum(cur),F=sum(flo);roll($('total'),T,clp);$('floorP').textContent='Piso '+clp(F);$('deltaP').textContent='+'+clp(T-F)+' sobre el piso';$('deltaP').style.opacity=T>F?1:.6;
  if(!$('months').children.length)$('months').innerHTML=MES.map((m,i)=>`<div class="mc"><small>${m}</small><b id="mb${i}"></b></div>`).join('');
@@ -256,18 +265,22 @@ function render(){
  curveTo(weeks());
  const R=results(sat),Rf=results(sat,true);
  const GT=G.map(g=>[sum(g.items.map(it=>sum(months(it,st[it.k])))),sum(g.items.map(it=>sum(months(it,it.floor))))]);
+ if(tab===0)$('mnote').textContent=msel<0?'Mueves el valor diario de toda la temporada. Elige un mes para darle un valor distinto.':'Ajustando solo '+['diciembre (12 días)','enero (31 días)','febrero (28 días)','marzo (15 días)'][msel]+'. Total Meta del mes: '+clp(sum(G[0].items.map(it=>months(it,st[it.k])[msel])));
+ if(tab===3&&$('mt')){const GM=G.map(g=>{const m=[0,0,0,0];g.items.forEach(it=>months(it,st[it.k]).forEach((v,i)=>m[i]+=v));return m});const TM=[0,1,2,3].map(i=>GM[0][i]+GM[1][i]+GM[2][i]);const M=v=>v?'$'+(v/1e6).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})+'M':'–';
+  $('mt').innerHTML=`<div class="mh"><span></span>${MES.map(m=>`<span>${m}</span>`).join('')}</div>`+G.map((g,i)=>`<div class="mr"><span>${g.t}</span>${GM[i].map(v=>`<b>${M(v)}</b>`).join('')}</div>`).join('')+`<div class="mr tot"><span>Total</span>${TM.map(v=>`<b>${M(v)}</b>`).join('')}</div>`}
  if(tab===3){const T2=sum(GT.map(x=>x[0]));GT.forEach(([c,f],i)=>{roll($('gt-'+i),c,clp);$('gd-'+i).textContent=c>f?'+'+clp(c-f)+' sobre el piso':'en el piso';$('gd-'+i).className=c>f?'up':'';$('sp-'+i).textContent=(T2?c/T2*100:0).toFixed(1).replace('.',',')+' % del total';$('sb-'+i).style.width=(T2?c/T2*100:0)+'%'})}
  const gi=tab===3?ALL:G[tab].items,gt=sum(gi.map(it=>sum(months(it,st[it.k])))),gf=sum(gi.map(it=>sum(months(it,it.floor))));$('ttl').textContent=tab===3?'Total general de la temporada':'Total '+G[tab].t+' en la temporada';roll($('ttv'),gt,clp);$('ttd').textContent=gt>gf?'+'+clp(gt-gf)+' sobre el piso':'en el piso';
  if(!$('res').children.length)$('res').innerHTML=Object.keys(KPI).map(k=>`<div class="r"><small>${KPI[k].n}</small><b id="rk-${k}"></b><span id="rc-${k}"></span><em id="re-${k}"></em></div>`).join('');
  for(const k in KPI){roll($('rk-'+k),R[k].r,num);$('rc-'+k).textContent=clp(R[k].c)+' '+KPI[k].u;const d=R[k].r-Rf[k].r;$('re-'+k).textContent=d>0.5?'+'+num(d)+' sobre el piso':''}
  try{localStorage.setItem('polcura-verano-app',JSON.stringify({st,sound}))}catch(e){}
 }
-function set(k,v,silent){const it=ALL.find(x=>x.k===k);const nv=Math.max(it.floor,Math.min(it.max,v));if(nv!==st[k]){st[k]=nv;if(!silent)tick();navigator.vibrate(5)}else if(!silent)tone(180,.06,.04,'sine');render()}
+function set(k,v,silent){const it=ALL.find(x=>x.k===k);const nv=Math.max(it.floor,Math.min(it.max,v));if(nv!==val(it)||(it.mode==='daily'&&msel<0&&!uni(it))){if(it.mode==='daily'){if(msel<0)st[k]=[nv,nv,nv,nv];else st[k][msel]=nv}else st[k]=nv;if(!silent)tick();navigator.vibrate(5)}else if(!silent)tone(180,.06,.04,'sine');render()}
 document.addEventListener('input',e=>{const k=e.target.dataset?.k;if(k&&e.target.type==='range')set(k,+e.target.value)});
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){const it=ALL.find(x=>x.k===b.dataset.k);set(it.k,st[it.k]+it.step*+b.dataset.s)}});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){const it=ALL.find(x=>x.k===b.dataset.k);set(it.k,val(it)+it.step*+b.dataset.s)}});
+$('mseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;msel=+b.dataset.v;pop();seg('mseg',msel+1);render()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=+b.dataset.v;pop();seg('tabs',tab);buildList()});
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
-$('reset').addEventListener('click',()=>{ALL.forEach(it=>st[it.k]=it.floor);swoosh();render();toast('Volviste al piso')});
+$('reset').addEventListener('click',()=>{ALL.forEach(it=>st[it.k]=it.mode==='daily'?[it.floor,it.floor,it.floor,it.floor]:it.floor);swoosh();render();toast('Volviste al piso')});
 function ld(src){return new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
 function loadX(){return window.XLSX?Promise.resolve():ld('/vendor/xlsx.full.min.js').catch(()=>ld('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'))}
 $('copy').addEventListener('click',async()=>{const b=$('copy');b.textContent='Preparando…';
@@ -276,7 +289,7 @@ $('copy').addEventListener('click',async()=>{const b=$('copy');b.textContent='Pr
   rows.push(['Ítem','Valor','Cantidad','Diciembre','Enero','Febrero','Marzo','Total temporada','Sobre el piso']);
   let tot=[0,0,0,0];
   G.forEach(g=>{rows.push([g.t.toUpperCase()]);const sub=[0,0,0,0];g.items.forEach(it=>{const m=months(it,st[it.k]),fl=sum(months(it,it.floor));m.forEach((v,i)=>{sub[i]+=v;tot[i]+=v});
-   rows.push([it.n,it.mode==='qty'?it.unit:st[it.k],it.mode==='daily'?'diario':it.mode==='qty'?st[it.k]:(it.per?'mensual':'único'),...m.map(Math.round),Math.round(sum(m)),Math.round(sum(m)-fl)])});
+   rows.push([it.n,it.mode==='qty'?it.unit:it.mode==='daily'?(uni(it)?st[it.k][0]:'varía por mes'):st[it.k],it.mode==='daily'?'diario':it.mode==='qty'?st[it.k]:(it.per?'mensual':'único'),...m.map(Math.round),Math.round(sum(m)),Math.round(sum(m)-fl)])});
    rows.push(['Subtotal '+g.t,'','',...sub.map(Math.round),Math.round(sum(sub)),'']);rows.push([])});
   const F=sum(ALL.map(it=>sum(months(it,it.floor))));
   rows.push(['TOTAL PRESUPUESTO','','',...tot.map(Math.round),Math.round(sum(tot)),Math.round(sum(tot)-F)]);rows.push(['Piso (Excel del 16-dic)','','','','','','',Math.round(F)]);rows.push([]);
@@ -336,6 +349,6 @@ document.addEventListener('focusout',e=>{if(e.target.id?.startsWith('f-')){tick(
 funnel();
 sndIcon();buildList();
 requestAnimationFrame(()=>seg('tabs',tab));
-addEventListener('resize',()=>seg('tabs',tab));
+addEventListener('resize',()=>{seg('tabs',tab);if(tab===0)seg('mseg',msel+1)});
 }
 </script></body></html>
