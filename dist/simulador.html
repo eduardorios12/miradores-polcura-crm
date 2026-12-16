@@ -47,6 +47,9 @@ h2.l{font:700 22px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;color
 .seg{display:flex;background:var(--fill);border-radius:10px;padding:2px;position:relative;margin:8px 0 6px}
 .seg button{flex:1;border:0;background:none;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);min-height:34px;border-radius:8px;position:relative;z-index:1;cursor:pointer}
 .seg .thumb{position:absolute;top:2px;bottom:2px;border-radius:8px;background:light-dark(#fff,#636366);box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);transition:left .35s cubic-bezier(.3,1.25,.4,1),width .35s}
+.tt{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:14px 0 12px;margin-top:6px;border-bottom:.5px solid var(--sep)}
+.tt small{display:block;font-size:13px;color:var(--mute)}.tt b{font:700 30px/1.1 -apple-system,"SF Pro Display",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.tt span{font-size:13px;color:var(--tl);font-weight:600;text-align:right}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .list{margin:0 -18px}
 .it{padding:14px 18px;border-top:.5px solid var(--sep);animation:fade .35s ease both}
@@ -90,18 +93,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--o);outline-offs
 <section class="card"><h2>Inversión por mes</h2><div class="months" id="months"></div><p class="note">Verde: piso. Dorado: lo que agregas.</p></section>
 <section class="card">
 <h2 class="l">Resultados estimados</h2>
-<p class="note" style="margin:0 0 12px">Con el costo real de Meta del 20-nov al 15-dic. Al subir la inversión, el costo por resultado sube por saturación del público.</p>
+<p class="note" style="margin:0 0 12px">Con el costo real de Meta del 20-nov al 15-dic. Al subir la inversión, el costo por resultado sube un 15 % cada vez que se duplica lo que se invierte hoy, porque el público se satura.</p>
 <div class="res" id="res"></div>
-<div class="seg" id="sat" role="tablist" aria-label="Saturación del público"><div class="thumb"></div><button data-v="0.10">10%</button><button data-v="0.15">15%</button><button data-v="0.20">20%</button></div>
-<p class="note">Optimista 10%, medio 15% o conservador 20%: el costo sube ese % cada vez que se duplica la inversión diaria respecto de lo que se invierte hoy.</p>
 </section>
 <section class="card">
 <h2 class="l">Ajustar ítems</h2>
 <div class="seg" id="tabs"><div class="thumb"></div><button data-v="0">Meta</button><button data-v="1">Físico</button><button data-v="2">Medios</button></div>
+<div class="tt"><div><small id="ttl"></small><b id="ttv"></b></div><span id="ttd"></span></div>
 <div class="list" id="list"></div>
 </section>
 <section class="card"><div class="acts"><button class="btn" id="reset">Volver al piso</button><button class="btn pri" id="copy">Copiar resumen</button></div>
-<p class="foot">Cada ítem parte en su piso (Excel del 16-dic) y solo sube.<br>Supuestos de pago: señaléticas, banderas, vía pública, letrero y fotógrafo en diciembre; activaciones en enero y febrero; reel y Local Mac en enero. Influencer + IVA. Local Mac espera cotización.<br>Estimaciones de resultados: referencia, no garantía.</p></section>
+<p class="foot">Cada ítem parte en su piso (Excel del 16-dic) y solo sube.<br>Supuestos de pago: señaléticas, banderas, vía pública y letrero en diciembre; activaciones en enero y febrero; reel, fotógrafo y Local Mac en enero. Influencer + IVA. Local Mac espera cotización.<br>Estimaciones de resultados: referencia, no garantía.</p></section>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -127,12 +129,12 @@ const G=[
  {t:'Medios',items:[
   {k:'localmac',n:'Local Mac',d:'Revista digital y turística · esperando cotización',mode:'amount',floor:0,max:3000000,step:50000,m:[1]},
   {k:'reel',n:'Reel colaborativo influencer',d:'$500.000 + IVA cada uno',mode:'qty',unit:500000,floor:1,max:6,step:1,m:[1]},
-  {k:'foto',n:'Sesión de fotógrafo',d:'$300.000 · 30 fotos por sesión',mode:'qty',unit:300000,floor:1,max:4,step:1,m:[0]}]}];
+  {k:'foto',n:'Sesión de fotógrafo',d:'$300.000 · 30 fotos por sesión',mode:'qty',unit:300000,floor:1,max:4,step:1,m:[1]}]}];
 const ALL=G.flatMap(g=>g.items),$=i=>document.getElementById(i);
 const clp=n=>'$'+Math.round(n).toLocaleString('es-CL'),num=n=>Math.round(n).toLocaleString('es-CL');
 const sum=a=>a.reduce((x,y)=>x+y,0);
-let st={},sat=0.15,tab=0,sound=true;
-try{const s=JSON.parse(localStorage.getItem('polcura-verano-app')||'{}');Object.assign(st,s.st||{});if(s.sat)sat=s.sat;if(s.sound===false)sound=false}catch(e){}
+let st={},tab=0,sound=true;const sat=0.15;
+try{const s=JSON.parse(localStorage.getItem('polcura-verano-app')||'{}');Object.assign(st,s.st||{});if(s.sound===false)sound=false}catch(e){}
 ALL.forEach(it=>st[it.k]=Math.max(it.floor,Math.min(it.max,+(st[it.k]??it.floor))));
 
 // sonidos
@@ -170,27 +172,27 @@ function render(){
  const mx=Math.max(...cur);
  if(!$('months').children.length)$('months').innerHTML=MES.map((m,i)=>`<div class="mc"><b id="mb${i}"></b><div class="col"><u id="mu${i}"></u><i id="mi${i}"></i></div><small>${m}</small></div>`).join('');
  MES.forEach((m,i)=>{$('mi'+i).style.height=(flo[i]/mx*100)+'%';$('mu'+i).style.height=((cur[i]-flo[i])/mx*100)+'%';roll($('mb'+i),cur[i]/1e6,v=>'$'+v.toFixed(2).replace('.',',')+'M')});
- const R=results(sat),Rf=results(sat,true),lo=results(.20),hi=results(.10);
+ const R=results(sat),Rf=results(sat,true);
+ const gi=G[tab].items,gt=sum(gi.map(it=>sum(months(it,st[it.k])))),gf=sum(gi.map(it=>sum(months(it,it.floor))));$('ttl').textContent='Total '+G[tab].t+' en la temporada';roll($('ttv'),gt,clp);$('ttd').textContent=gt>gf?'+'+clp(gt-gf)+' sobre el piso':'en el piso';
  if(!$('res').children.length)$('res').innerHTML=Object.keys(KPI).map(k=>`<div class="r"><small>${KPI[k].n}</small><b id="rk-${k}"></b><span id="rc-${k}"></span><em id="re-${k}"></em></div>`).join('');
- for(const k in KPI){roll($('rk-'+k),R[k].r,num);$('rc-'+k).textContent=clp(R[k].c)+' '+KPI[k].u+' · rango '+num(lo[k].r)+'–'+num(hi[k].r);const d=R[k].r-Rf[k].r;$('re-'+k).textContent=d>0.5?'+'+num(d)+' sobre el piso':''}
- try{localStorage.setItem('polcura-verano-app',JSON.stringify({st,sat,sound}))}catch(e){}
+ for(const k in KPI){roll($('rk-'+k),R[k].r,num);$('rc-'+k).textContent=clp(R[k].c)+' '+KPI[k].u;const d=R[k].r-Rf[k].r;$('re-'+k).textContent=d>0.5?'+'+num(d)+' sobre el piso':''}
+ try{localStorage.setItem('polcura-verano-app',JSON.stringify({st,sound}))}catch(e){}
 }
 function set(k,v,silent){const it=ALL.find(x=>x.k===k);const nv=Math.max(it.floor,Math.min(it.max,v));if(nv!==st[k]){st[k]=nv;if(!silent)tick();navigator.vibrate(5)}else if(!silent)tone(180,.06,.04,'sine');render()}
 document.addEventListener('input',e=>{const k=e.target.dataset?.k;if(k&&e.target.type==='range')set(k,+e.target.value)});
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){const it=ALL.find(x=>x.k===b.dataset.k);set(it.k,st[it.k]+it.step*+b.dataset.s)}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=+b.dataset.v;pop();seg('tabs',tab);buildList()});
-$('sat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sat=+b.dataset.v;pop();seg('sat',[.1,.15,.2].indexOf(sat));render()});
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
 $('reset').addEventListener('click',()=>{ALL.forEach(it=>st[it.k]=it.floor);swoosh();render();toast('Volviste al piso')});
 $('copy').addEventListener('click',async()=>{const R=results(sat);const L=['Presupuesto verano Miradores de Polcura (20-dic al 15-mar), neto'];
  G.forEach(g=>{L.push('',g.t);g.items.forEach(it=>L.push(`- ${it.n}: ${show(it,st[it.k])} = ${clp(sum(months(it,st[it.k])))}`))});
- L.push('',`Total: ${$('total').textContent} (+${clp(sum(ALL.map(it=>sum(months(it,st[it.k]))-sum(months(it,it.floor)))))} sobre el piso)`,`Estimado (saturación ${Math.round(sat*100)}%): ${num(R.leads.r)} leads, ${num(R.web.r)} visitas web, ${num(R.ig.r)} visitas al perfil IG`);
+ L.push('',`Total: ${$('total').textContent} (+${clp(sum(ALL.map(it=>sum(months(it,st[it.k]))-sum(months(it,it.floor)))))} sobre el piso)`,`Estimado: ${num(R.leads.r)} leads, ${num(R.web.r)} visitas web, ${num(R.ig.r)} visitas al perfil IG`);
  try{await navigator.clipboard.writeText(L.join('\n'));chime();toast('Resumen copiado')}catch(e){toast('No se pudo copiar')}});
 const SON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',MUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
 function sndIcon(){$('snd').innerHTML=sound?SON:MUT;$('snd').setAttribute('aria-label',sound?'Sonido activado':'Sonido desactivado')}
 $('snd').addEventListener('click',()=>{sound=!sound;sndIcon();if(sound)pop();render()});
 sndIcon();buildList();
-requestAnimationFrame(()=>{seg('tabs',tab);seg('sat',[.1,.15,.2].indexOf(sat))});
-addEventListener('resize',()=>{seg('tabs',tab);seg('sat',[.1,.15,.2].indexOf(sat))});
+requestAnimationFrame(()=>seg('tabs',tab));
+addEventListener('resize',()=>seg('tabs',tab));
 }
 </script></body></html>
