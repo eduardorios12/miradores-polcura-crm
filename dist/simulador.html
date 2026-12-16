@@ -32,7 +32,33 @@ main{padding:0 16px;margin-top:-34px;position:relative;z-index:2}
 @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}}
 h2{font-size:13px;font-weight:600;line-height:1.2;color:var(--mute);margin:0 0 12px;letter-spacing:.1px}
 h2.l{font:700 22px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;color:var(--ink);margin-bottom:4px}
-.months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;height:150px}
+.months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.mc{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:8px 10px}
+.mc small{display:block;font-size:12px;color:var(--mute)}.mc b{font-size:15px;font-variant-numeric:tabular-nums}
+#curve{width:100%;height:210px;display:block;margin-top:6px;overflow:visible}
+#curve text{fill:var(--mute);font-size:11px}
+.leg{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.leg .dg{background:linear-gradient(180deg,#9be3ff,#0a84ff)}.leg .fs{background:linear-gradient(180deg,#fff,#9aa2ad)}
+.leg b{margin-left:auto;font-weight:600;color:var(--ink);font-size:13px}
+.st{display:flex;flex-direction:column;align-items:center}
+.fb{margin:0 auto;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(180deg,rgba(100,210,255,.30),rgba(10,132,255,.16));border:1px solid rgba(100,210,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:width .5s cubic-bezier(.2,.9,.25,1.1)}
+.fb span{font-size:13px;color:#cfeeff}
+.fb input{width:7.5em;text-align:right;background:transparent;border:0;color:#fff;font:700 20px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:2px 4px;border-radius:6px}
+.fb input:focus{background:rgba(0,0,0,.3);outline:2px solid var(--o)}
+.fb input::placeholder{color:#cfeeff;opacity:.9}
+.fb.gold{background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(170,180,192,.16));border-color:rgba(255,255,255,.4)}
+.cv{font-size:12px;color:var(--mute);padding:3px 0;text-align:center;font-variant-numeric:tabular-nums}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.kp div,.roi div,.roas div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 12px}
+.kp small,.roi small,.roas small{display:block;font-size:12px;color:var(--mute)}
+.kp b{font-size:18px;font-variant-numeric:tabular-nums}
+.roi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.roi label{font-weight:700;font-size:17px}
+.roi input{width:6em;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#fff;font:700 17px/1.2 inherit;font-family:inherit;padding:6px 8px;font-variant-numeric:tabular-nums}
+.roas{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-top:8px}
+.roas b{display:block;font:700 26px/1.15 -apple-system,"SF Pro Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff,#9fdcff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.roas span{font-size:12px;color:var(--mute)}
 .mc{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
 .col{width:100%;max-width:56px;border-radius:10px;background:var(--fill);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;height:100px}
 .col i,.col u{display:block;transition:height .55s cubic-bezier(.2,.9,.25,1.2)}
@@ -134,7 +160,18 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;background:radial-gra
 <div class="pills"><span class="pill" id="floorP">Piso $0</span><span class="pill up" id="deltaP">+$0 sobre el piso</span></div>
 </div></header>
 <main class="w">
-<section class="card"><h2>Inversión por mes</h2><div class="months" id="months"></div><p class="note">Celeste: piso. Plateado: lo que agregas.</p></section>
+<section class="card"><h2 class="l">Inversión en el tiempo</h2>
+<div class="leg"><span><i class="dg"></i>Digital</span><span><i class="fs"></i>Físico y medios</span><b id="curmax"></b></div>
+<svg id="curve" role="img" aria-label="Curva de inversión semanal digital y física"></svg>
+<div class="months" id="months"></div></section>
+<section class="card"><h2 class="l">Embudo a la fecha</h2>
+<p class="note" style="margin:0 0 10px">Toca cualquier número para corregirlo. Lo que no se sabe queda con «?».</p>
+<div id="funnel"></div>
+<div class="kp" id="kp"></div>
+<div class="roi"><div><small>Precio promedio por sitio</small><label><input id="f-uf" inputmode="numeric" aria-label="Precio promedio en UF"> UF</label></div><div><small>Valor UF</small><label>$<input id="f-vuf" inputmode="numeric" aria-label="Valor de la UF en pesos"></label></div></div>
+<div class="roas"><div><small>Ventas estimadas</small><b id="ing"></b><span id="ingu"></span></div><div><small>ROAS</small><b id="roas"></b><span>ventas ÷ inversión</span></div></div>
+<p class="note">Visitas (3.394 a la web y 531 al perfil de IG) y leads (129) salen de Meta, del 20-nov al 15-dic. La inversión de $500.000 y las 2 reservas son supuestos que diste tú.</p>
+</section>
 <section class="card">
 <h2 class="l">Resultados estimados</h2>
 <p class="note" style="margin:0 0 12px">Con el costo real de Meta del 20-nov al 15-dic. Al subir la inversión, el costo por resultado sube un 15 % cada vez que se duplica lo que se invierte hoy, porque el público se satura.</p>
@@ -213,9 +250,9 @@ function render(){
   const r=$('r-'+it.k);if(r){r.value=st[it.k];r.style.setProperty('--p',((st[it.k]-it.floor)/(it.max-it.floor)*100)+'%');$('v-'+it.k).textContent=show(it,st[it.k]);
    roll($('t-'+it.k),sum(c),clp);const dd=sum(c)-sum(f),e=$('d-'+it.k);e.textContent=dd>0?'+'+clp(dd):'en el piso';e.className=dd>0?'up':''}});
  const T=sum(cur),F=sum(flo);roll($('total'),T,clp);$('floorP').textContent='Piso '+clp(F);$('deltaP').textContent='+'+clp(T-F)+' sobre el piso';$('deltaP').style.opacity=T>F?1:.6;
- const mx=Math.max(...cur);
- if(!$('months').children.length)$('months').innerHTML=MES.map((m,i)=>`<div class="mc"><b id="mb${i}"></b><div class="col"><u id="mu${i}"></u><i id="mi${i}"></i></div><small>${m}</small></div>`).join('');
- MES.forEach((m,i)=>{$('mi'+i).style.height=(flo[i]/mx*100)+'%';$('mu'+i).style.height=((cur[i]-flo[i])/mx*100)+'%';roll($('mb'+i),cur[i]/1e6,v=>'$'+v.toFixed(2).replace('.',',')+'M')});
+ if(!$('months').children.length)$('months').innerHTML=MES.map((m,i)=>`<div class="mc"><small>${m}</small><b id="mb${i}"></b></div>`).join('');
+ MES.forEach((m,i)=>roll($('mb'+i),cur[i]/1e6,v=>'$'+v.toFixed(2).replace('.',',')+'M'));
+ curveTo(weeks());
  const R=results(sat),Rf=results(sat,true);
  const gi=G[tab].items,gt=sum(gi.map(it=>sum(months(it,st[it.k])))),gf=sum(gi.map(it=>sum(months(it,it.floor))));$('ttl').textContent='Total '+G[tab].t+' en la temporada';roll($('ttv'),gt,clp);$('ttd').textContent=gt>gf?'+'+clp(gt-gf)+' sobre el piso':'en el piso';
  if(!$('res').children.length)$('res').innerHTML=Object.keys(KPI).map(k=>`<div class="r"><small>${KPI[k].n}</small><b id="rk-${k}"></b><span id="rc-${k}"></span><em id="re-${k}"></em></div>`).join('');
@@ -235,6 +272,49 @@ $('copy').addEventListener('click',async()=>{const R=results(sat);const L=['Pres
 const SON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',MUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
 function sndIcon(){$('snd').innerHTML=sound?SON:MUT;$('snd').setAttribute('aria-label',sound?'Sonido activado':'Sonido desactivado')}
 $('snd').addEventListener('click',()=>{sound=!sound;sndIcon();if(sound)pop();render()});
+
+// curva semanal digital vs físico
+function weeks(){const dig=[],fis=[];const dd=sum(ALL.filter(i=>i.mode==='daily').map(i=>st[i.k]));
+ const fm=[0,0,0,0];ALL.filter(i=>i.mode!=='daily').forEach(it=>months(it,st[it.k]).forEach((x,i)=>fm[i]+=x));
+ let day=0;DIAS.forEach((n,mi)=>{for(let j=0;j<n;j++,day++){const w=Math.min(11,Math.floor(day/7));dig[w]=(dig[w]||0)+dd;fis[w]=(fis[w]||0)+fm[mi]/n}});return{dig,fis}}
+let cv=null,cvT=null;
+function curveTo(t){if(!cv){cv=t;drawCurve();return}const a={dig:cv.dig.slice(),fis:cv.fis.slice()},t0=performance.now();cancelAnimationFrame(cvT);
+ const f=n=>{const p=Math.min(1,(n-t0)/500),e=1-Math.pow(1-p,3);cv={dig:a.dig.map((v,i)=>v+(t.dig[i]-v)*e),fis:a.fis.map((v,i)=>v+(t.fis[i]-v)*e)};drawCurve();if(p<1)cvT=requestAnimationFrame(f)};cvT=requestAnimationFrame(f)}
+function spline(P){let d=`M${P[0][0]},${P[0][1]}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+=`C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`}return d}
+function drawCurve(){const svg=$('curve'),W=svg.clientWidth||340,H=210,top=10,bot=H-24;if(!cv)return;
+ const tot=cv.dig.map((v,i)=>v+cv.fis[i]),mx=Math.max(...tot)*1.1||1,n=tot.length,x=i=>i/(n-1)*W,y=v=>bot-(v/mx)*(bot-top);
+ const pd=cv.dig.map((v,i)=>[x(i),y(v)]),pt=tot.map((v,i)=>[x(i),y(v)]);
+ const areaD=spline(pd)+`L${W},${bot}L0,${bot}Z`;
+ const rev=pd.slice().reverse();const areaF=spline(pt)+`L${rev[0][0]},${rev[0][1]}`+spline(rev).slice(spline(rev).indexOf('C'))+'Z';
+ const lab=[[6,'dic'],[27,'ene'],[56,'feb'],[78,'mar']].map(([d,t])=>`<text x="${d/85*W}" y="${H-6}" text-anchor="middle">${t}</text>`).join('')+[12,43,71].map(d=>`<line x1="${d/85*W}" x2="${d/85*W}" y1="${top}" y2="${bot}" stroke="rgba(255,255,255,.07)" stroke-dasharray="3 4"/>`).join('');
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ svg.innerHTML=`<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64d2ff" stop-opacity=".85"/><stop offset="1" stop-color="#0a84ff" stop-opacity=".15"/></linearGradient><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset="1" stop-color="#9aa2ad" stop-opacity=".12"/></linearGradient><filter id="gl"><feGaussianBlur stdDeviation="3"/></filter></defs>
+ ${[.25,.5,.75].map(f=>`<line x1="0" x2="${W}" y1="${y(mx/1.1*f)}" y2="${y(mx/1.1*f)}" stroke="rgba(255,255,255,.06)"/>`).join('')}
+ <path d="${areaF}" fill="url(#gf)"/><path d="${areaD}" fill="url(#gd)"/>
+ <path d="${spline(pt)}" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>
+ <path d="${spline(pd)}" fill="none" stroke="#64d2ff" stroke-width="6" opacity=".35" filter="url(#gl)"/><path d="${spline(pd)}" fill="none" stroke="#9be3ff" stroke-width="2.5"/>${lab}`;
+ $('curmax').textContent='Semana más alta '+clp(Math.max(...tot))}
+new ResizeObserver(()=>drawCurve()).observe($('curve'));
+
+// embudo
+const FN=[{k:'inv',n:'Inversión publicitaria',v:500000,money:1},{k:'vis',n:'Visitas web + perfil IG',v:3925},{k:'lea',n:'Leads',v:129},{k:'cot',n:'Cotizaciones',v:''},{k:'vt',n:'Visitas al terreno',v:''},{k:'res',n:'Reservas (supuesto)',v:2,gold:1}];
+let fn={uf:2500,vuf:41000};FN.forEach(f=>fn[f.k]=f.v);
+try{Object.assign(fn,JSON.parse(localStorage.getItem('polcura-embudo')||'{}'))}catch(e){}
+const pn=v=>{const n=String(v).replace(/[^0-9]/g,'');return n===''?'':+n};
+const fmt=(v,m)=>v===''?'':(m?clp(v):num(v));
+$('funnel').innerHTML=FN.map((f,i)=>`${i?`<div class="cv" id="cv-${f.k}"></div>`:''}<div class="fb${f.gold?' gold':''}" style="width:${100-i*11}%"><span>${f.n}</span><input id="f-${f.k}" inputmode="numeric" placeholder="?" aria-label="${f.n}"></div>`).join('');
+function funnel(){FN.forEach((f,i)=>{const el=$('f-'+f.k);if(document.activeElement!==el)el.value=fmt(fn[f.k],f.money);
+  if(i>1){const a=fn[FN[i-1].k],b=fn[f.k];$('cv-'+f.k).textContent=a!==''&&b!==''&&a>0?(b/a*100).toFixed(1).replace('.',',')+' % de la etapa anterior':'↓'}else if(i===1)$('cv-vis').textContent='↓'});
+ const inv=fn.inv||0,c=(d)=>d!==''&&d>0&&inv?clp(inv/d):'?';
+ $('kp').innerHTML=`<div><small>Costo por visita</small><b>${c(fn.vis)}</b></div><div><small>Costo por lead</small><b>${c(fn.lea)}</b></div><div><small>Costo por reserva</small><b>${c(fn.res)}</b></div>`;
+ if(document.activeElement!==$('f-uf'))$('f-uf').value=num(fn.uf||0);if(document.activeElement!==$('f-vuf'))$('f-vuf').value=num(fn.vuf||0);
+ const ufT=(fn.res||0)*(fn.uf||0),ing=ufT*(fn.vuf||0);
+ $('ing').textContent=ing?'$'+(ing/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+' millones':'?';$('ingu').textContent=`${num(fn.res||0)} × ${num(fn.uf||0)} UF = ${num(ufT)} UF`;
+ $('roas').textContent=inv&&ing?num(ing/inv)+'x':'?';
+ try{localStorage.setItem('polcura-embudo',JSON.stringify(fn))}catch(e){}}
+document.addEventListener('input',e=>{const id=e.target.id;if(!id.startsWith('f-'))return;fn[id.slice(2)]=pn(e.target.value);funnel()});
+document.addEventListener('focusout',e=>{if(e.target.id?.startsWith('f-')){tick();funnel()}});
+funnel();
 sndIcon();buildList();
 requestAnimationFrame(()=>seg('tabs',tab));
 addEventListener('resize',()=>seg('tabs',tab));
