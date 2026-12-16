@@ -76,6 +76,7 @@ h2.l{font:700 22px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;color
 .tt{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:14px 0 12px;margin-top:6px;border-bottom:.5px solid var(--sep)}
 .tt small{display:block;font-size:13px;color:var(--mute)}.tt b{font:700 30px/1.1 -apple-system,"SF Pro Display",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .tt span{font-size:13px;color:var(--tl);font-weight:600;text-align:right}
+.sh{height:6px;border-radius:3px;background:rgba(0,0,0,.4);margin-top:10px;overflow:hidden}.sh i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#0a84ff,#64d2ff);transition:width .5s cubic-bezier(.2,.9,.25,1.1)}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .list{margin:0 -18px}
 .it{padding:14px 18px;border-top:.5px solid var(--sep);animation:fade .35s ease both}
@@ -167,14 +168,10 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;background:radial-gra
 </section>
 <section class="card">
 <h2 class="l">Ajustar ítems</h2>
-<div class="seg" id="tabs"><div class="thumb"></div><button data-v="0">Meta</button><button data-v="1">Físico</button><button data-v="2">Medios</button></div>
+<div class="seg" id="tabs"><div class="thumb"></div><button data-v="0">Meta</button><button data-v="1">Físico</button><button data-v="2">Medios</button><button data-v="3">Total</button></div>
 <div class="tt"><div><small id="ttl"></small><b id="ttv"></b></div><span id="ttd"></span></div>
 <div class="list" id="list"></div>
 </section>
-<section class="card"><h2 class="l">Inversión en el tiempo</h2>
-<div class="leg"><span><i class="dg"></i>Meta</span><span><i class="fs"></i>Físico</span><span><i class="md"></i>Medios</span><b id="curmax"></b></div>
-<svg id="curve" role="img" aria-label="Curvas de inversión semanal de Meta, físico y medios"></svg>
-<div class="months" id="months"></div></section>
 <section class="card"><h2 class="l">Embudo a la fecha</h2>
 <p class="note" style="margin:0 0 10px">Toca cualquier número para corregirlo. Lo que no se sabe queda con «?».</p>
 <div id="funnel"></div>
@@ -183,8 +180,12 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;background:radial-gra
 <div class="roas"><div><small>Ventas estimadas</small><b id="ing"></b><span id="ingu"></span></div><div><small>ROAS</small><b id="roas"></b><span>ventas ÷ inversión</span></div></div>
 <p class="note">Visitas (3.394 a la web y 531 al perfil de IG) y leads (129) salen de Meta, del 20-nov al 15-dic. La inversión de $500.000 y las 2 reservas son supuestos que diste tú.</p>
 </section>
+<section class="card"><h2 class="l">Inversión en el tiempo</h2>
+<div class="leg"><span><i class="dg"></i>Meta</span><span><i class="fs"></i>Físico</span><span><i class="md"></i>Medios</span><b id="curmax"></b></div>
+<svg id="curve" role="img" aria-label="Curvas de inversión semanal de Meta, físico y medios"></svg>
+<div class="months" id="months"></div></section>
 <section class="card"><div class="acts"><button class="btn" id="reset">Volver al piso</button><button class="btn pri" id="copy">Bajar resumen</button></div>
-<p class="foot">Cada ítem parte en su piso (Excel del 16-dic) y solo sube.<br>Supuestos de pago: señaléticas, banderas, vía pública y letrero en diciembre; activaciones en enero y febrero; reel, fotógrafo y Local Mac en enero. Influencer + IVA. Local Mac espera cotización.<br>Estimaciones de resultados: referencia, no garantía.</p></section>
+<p class="foot">Cada ítem parte en su piso (Excel del 16-dic) y solo sube.<br>Supuestos de pago: señaléticas, banderas, vía pública y letrero, reel, fotógrafo y Local Mac en la primera semana de enero; activaciones repartidas en enero y febrero; diciembre solo lleva Meta (el gasto físico queda en el presupuesto 2027). Influencer + IVA. Local Mac espera cotización.<br>Estimaciones de resultados: referencia, no garantía.</p></section>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -202,11 +203,11 @@ const G=[
   {k:'leads',n:'Clientes potenciales',d:'Valor diario',mode:'daily',floor:15000,max:60000,step:1000,kpi:'leads'},
   {k:'rmk',n:'Remarketing',d:'Valor diario · leads estimados al costo de la campaña de leads (sin historial propio)',mode:'daily',floor:8000,max:40000,step:1000,kpi:'leads'}]},
  {t:'Físico',items:[
-  {k:'senal',n:'Palomas o señaléticas',d:'$60.000 c/u',mode:'qty',unit:60000,floor:10,max:40,step:1,m:[0]},
-  {k:'band',n:'Banderas vela',d:'$58.000 c/u · restaurantes en convenio',mode:'qty',unit:58000,floor:10,max:40,step:1,m:[0]},
+  {k:'senal',n:'Palomas o señaléticas',d:'$60.000 c/u',mode:'qty',unit:60000,floor:10,max:40,step:1,m:[1]},
+  {k:'band',n:'Banderas vela',d:'$58.000 c/u · restaurantes en convenio',mode:'qty',unit:58000,floor:10,max:40,step:1,m:[1]},
   {k:'activ',n:'Activaciones Pupuya o Matanzas',d:'Monto mensual · enero y febrero',mode:'amount',floor:700000,max:3000000,step:50000,m:[1,2],per:1},
-  {k:'via',n:'Vía pública (arriendo)',d:'Sin disponibilidad en verano',mode:'amount',floor:0,max:5000000,step:100000,m:[0]},
-  {k:'letrero',n:'Letrero propio',d:'Construcción y arriendo · toda la temporada',mode:'amount',floor:3000000,max:10000000,step:250000,m:[0]}]},
+  {k:'via',n:'Vía pública (arriendo)',d:'Sin disponibilidad en verano',mode:'amount',floor:0,max:5000000,step:100000,m:[1]},
+  {k:'letrero',n:'Letrero propio',d:'Construcción y arriendo · instalación primera semana de enero',mode:'amount',floor:3000000,max:10000000,step:250000,m:[1]}]},
  {t:'Medios',items:[
   {k:'localmac',n:'Local Mac',d:'Revista digital y turística · esperando cotización',mode:'amount',floor:0,max:3000000,step:50000,m:[1]},
   {k:'reel',n:'Reel colaborativo influencer',d:'$500.000 + IVA cada uno',mode:'qty',unit:500000,floor:1,max:6,step:1,m:[1]},
@@ -242,7 +243,7 @@ function roll(el,to,fmt){const from=anim[el.id]??to;anim[el.id]=to;if(from===to|
 
 function seg(id,idx){const s=$(id),b=s.querySelectorAll('button'),th=s.querySelector('.thumb');b.forEach((x,i)=>x.setAttribute('aria-selected',i===idx));const t=b[idx];th.style.left=t.offsetLeft+'px';th.style.width=t.offsetWidth+'px'}
 
-function buildList(){const g=G[tab];$('list').innerHTML=g.items.map((it,i)=>`<div class="it" style="animation-delay:${i*40}ms"><div class="ih"><div><b>${it.n}</b><small>${it.d}</small></div><div class="amt"><b id="t-${it.k}"></b><small id="d-${it.k}"></small></div></div><div class="ctl"><input type="range" id="r-${it.k}" aria-label="${it.n}" min="${it.floor}" max="${it.max}" step="${it.step}" data-k="${it.k}"><span class="v" id="v-${it.k}"></span><div class="stp"><button aria-label="Bajar" data-k="${it.k}" data-s="-1">−</button><button aria-label="Subir" data-k="${it.k}" data-s="1">+</button></div></div></div>`).join('');Object.keys(anim).forEach(k=>k.startsWith('t-')&&delete anim[k]);render()}
+function buildList(){if(tab===3){$('list').innerHTML=G.map((g,i)=>`<div class="it" style="animation-delay:${i*40}ms"><div class="ih"><div><b>${g.t}</b><small id="sp-${i}"></small></div><div class="amt"><b id="gt-${i}"></b><small id="gd-${i}"></small></div></div><div class="sh"><i id="sb-${i}"></i></div></div>`).join('');Object.keys(anim).forEach(k=>k.startsWith('gt-')&&delete anim[k]);render();return}const g=G[tab];$('list').innerHTML=g.items.map((it,i)=>`<div class="it" style="animation-delay:${i*40}ms"><div class="ih"><div><b>${it.n}</b><small>${it.d}</small></div><div class="amt"><b id="t-${it.k}"></b><small id="d-${it.k}"></small></div></div><div class="ctl"><input type="range" id="r-${it.k}" aria-label="${it.n}" min="${it.floor}" max="${it.max}" step="${it.step}" data-k="${it.k}"><span class="v" id="v-${it.k}"></span><div class="stp"><button aria-label="Bajar" data-k="${it.k}" data-s="-1">−</button><button aria-label="Subir" data-k="${it.k}" data-s="1">+</button></div></div></div>`).join('');Object.keys(anim).forEach(k=>k.startsWith('t-')&&delete anim[k]);render()}
 
 function render(){
  const cur=[0,0,0,0],flo=[0,0,0,0];
@@ -254,7 +255,9 @@ function render(){
  MES.forEach((m,i)=>roll($('mb'+i),cur[i]/1e6,v=>'$'+v.toFixed(2).replace('.',',')+'M'));
  curveTo(weeks());
  const R=results(sat),Rf=results(sat,true);
- const gi=G[tab].items,gt=sum(gi.map(it=>sum(months(it,st[it.k])))),gf=sum(gi.map(it=>sum(months(it,it.floor))));$('ttl').textContent='Total '+G[tab].t+' en la temporada';roll($('ttv'),gt,clp);$('ttd').textContent=gt>gf?'+'+clp(gt-gf)+' sobre el piso':'en el piso';
+ const GT=G.map(g=>[sum(g.items.map(it=>sum(months(it,st[it.k])))),sum(g.items.map(it=>sum(months(it,it.floor))))]);
+ if(tab===3){const T2=sum(GT.map(x=>x[0]));GT.forEach(([c,f],i)=>{roll($('gt-'+i),c,clp);$('gd-'+i).textContent=c>f?'+'+clp(c-f)+' sobre el piso':'en el piso';$('gd-'+i).className=c>f?'up':'';$('sp-'+i).textContent=(T2?c/T2*100:0).toFixed(1).replace('.',',')+' % del total';$('sb-'+i).style.width=(T2?c/T2*100:0)+'%'})}
+ const gi=tab===3?ALL:G[tab].items,gt=sum(gi.map(it=>sum(months(it,st[it.k])))),gf=sum(gi.map(it=>sum(months(it,it.floor))));$('ttl').textContent=tab===3?'Total general de la temporada':'Total '+G[tab].t+' en la temporada';roll($('ttv'),gt,clp);$('ttd').textContent=gt>gf?'+'+clp(gt-gf)+' sobre el piso':'en el piso';
  if(!$('res').children.length)$('res').innerHTML=Object.keys(KPI).map(k=>`<div class="r"><small>${KPI[k].n}</small><b id="rk-${k}"></b><span id="rc-${k}"></span><em id="re-${k}"></em></div>`).join('');
  for(const k in KPI){roll($('rk-'+k),R[k].r,num);$('rc-'+k).textContent=clp(R[k].c)+' '+KPI[k].u;const d=R[k].r-Rf[k].r;$('re-'+k).textContent=d>0.5?'+'+num(d)+' sobre el piso':''}
  try{localStorage.setItem('polcura-verano-app',JSON.stringify({st,sound}))}catch(e){}
@@ -293,9 +296,9 @@ function sndIcon(){$('snd').innerHTML=sound?SON:MUT;$('snd').setAttribute('aria-
 $('snd').addEventListener('click',()=>{sound=!sound;sndIcon();if(sound)pop();render()});
 
 // curva semanal digital vs físico
-function weeks(){const grp=g=>{const m=[0,0,0,0];G[g].items.forEach(it=>months(it,st[it.k]).forEach((x,i)=>m[i]+=x));return m};
- const M=[grp(0),grp(1),grp(2)],out=[[],[],[]],cnt=[];let day=0;
- DIAS.forEach((n,mi)=>{for(let j=0;j<n;j++,day++){const w=Math.min(11,Math.floor(day/7));cnt[w]=(cnt[w]||0)+1;M.forEach((m,g)=>out[g][w]=(out[g][w]||0)+m[mi]/n)}});
+function weeks(){const START=[0,12,43,71];const out=[[],[],[]],cnt=[],D=86;const daily=[[],[],[]];for(let g=0;g<3;g++)for(let d=0;d<D;d++)daily[g][d]=0;
+ G.forEach((grp,g)=>grp.items.forEach(it=>{const m=months(it,st[it.k]);m.forEach((v,mi)=>{if(!v)return;const burst=it.mode!=='daily'&&!it.per,n=burst?Math.min(7,DIAS[mi]):DIAS[mi];for(let j=0;j<n;j++)daily[g][START[mi]+j]+=v/n})}));
+ for(let d=0;d<D;d++){const w=Math.min(11,Math.floor(d/7));cnt[w]=(cnt[w]||0)+1;for(let g=0;g<3;g++)out[g][w]=(out[g][w]||0)+daily[g][d]}
  return out.map(a=>a.map((v,w)=>v/cnt[w]*7))}
 let cv=null,cvT=null;
 function curveTo(t){if(!cv){cv=t;drawCurve();return}const a=cv.map(x=>x.slice()),t0=performance.now();cancelAnimationFrame(cvT);
@@ -303,7 +306,7 @@ function curveTo(t){if(!cv){cv=t;drawCurve();return}const a=cv.map(x=>x.slice())
 function spline(P){let d=`M${P[0][0]},${P[0][1]}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;const lo=Math.min(p1[1],p2[1]),hi=Math.max(p1[1],p2[1]),cl=v=>Math.max(lo,Math.min(hi,v));const c1=[p1[0]+(p2[0]-p0[0])/6,cl(p1[1]+(p2[1]-p0[1])/6)],c2=[p2[0]-(p3[0]-p1[0])/6,cl(p2[1]-(p3[1]-p1[1])/6)];d+=`C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`}return d}
 function drawCurve(){const svg=$('curve'),W=svg.clientWidth||340,H=210,top=10,bot=H-24;if(!cv)return;
  const C=[['#9be3ff','#0a84ff'],['#ffffff','#9aa2ad'],['#d4a8ff','#8e5cf7']];
- const mx=Math.max(...cv.flat())*1.12||1,n=cv[0].length,x=i=>i/(n-1)*W,y=v=>bot-(v/mx)*(bot-top);
+ const mx=Math.max(...cv.flat())*1.12||1,n=cv[0].length,x=i=>i===0?0:i===n-1?W:(i*7+3.5)/85*W,y=v=>bot-(v/mx)*(bot-top);
  const lab=[[6,'dic'],[27,'ene'],[56,'feb'],[78,'mar']].map(([d,t])=>`<text x="${d/85*W}" y="${H-6}" text-anchor="middle">${t}</text>`).join('')+[12,43,71].map(d=>`<line x1="${d/85*W}" x2="${d/85*W}" y1="${top}" y2="${bot}" stroke="rgba(255,255,255,.07)" stroke-dasharray="3 4"/>`).join('');
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  const defs=C.map((c,g)=>`<linearGradient id="g${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}" stop-opacity=".38"/><stop offset="1" stop-color="${c[1]}" stop-opacity="0"/></linearGradient>`).join('');
