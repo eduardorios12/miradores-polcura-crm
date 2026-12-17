@@ -17,7 +17,8 @@ export const PROYECTO = {
   brochure: '/api/brochure',            // link del brochure (genérico o personal con ?id=&k=)
   brochurePdf: '/brochure/Brochure-Miradores-de-Polcura.pdf', // brochure oficial: /api/brochure lo entrega a todos. Vacío = brochure armado por el CRM (?personal=1 lo fuerza)
   email: 'contacto@miradoresdepolcura.com', // POR CONFIRMAR (propuesto)
-  whatsapp: '+56 9 7878 6861',          // el de la landing · POR CONFIRMAR que es el definitivo
+  whatsapp: '+56 9 8195 7570',          // WhatsApp comercial (confirmado por el usuario el 17-12-2026)
+  whatsappAnterior: ['+56 9 7878 6861'], // números viejos: al arrancar se cambian por el actual en la configuración, usuarios, plantillas y cotizaciones guardadas
   ejecutivo: 'Nicolás Mendoza',         // firma las cotizaciones
   dueno: 'Eduardo',                     // de quién vienen los consejos del asistente
   autor: { nombre: 'Eduardo Ríos', lema: 'Sistema de crecimiento inmobiliario', instagram: 'eduardo_rios_pro' },
