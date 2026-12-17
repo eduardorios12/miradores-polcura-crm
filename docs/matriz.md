@@ -11,7 +11,7 @@ Cada proyecto es una **copia independiente**: su propio repositorio, su propio p
 
 | Sección | Qué es | Ejemplo (Miradores de Polcura) |
 |---|---|---|
-| `PROYECTO` | Nombre, nombre corto, lugar, dirección del CRM, PDF general, email y WhatsApp de ventas, ejecutivo, dueño, plantilla de WhatsApp, sala de ventas y mapa | Miradores de Polcura · +56 9 7878 6861 · cotizaciones firmadas por el ejecutivo |
+| `PROYECTO` | Nombre, nombre corto, lugar, dirección del CRM, PDF general, email y WhatsApp de ventas, ejecutivo, dueño, plantilla de WhatsApp, sala de ventas y mapa | Miradores de Polcura · +56 9 8195 7570 · cotizaciones firmadas por el ejecutivo |
 | `PANTALLA` | Lo que se ve en el CRM: logo, títulos de las preguntas extra del formulario y el resumen del manual que ven dueño y jefatura | «¿Conoce Matanzas y Puertecillo?» |
 | `CAL`, `PTS`, `BONO`, `LABEL` | Preguntas del formulario, puntaje de cada respuesta (0–100) y cómo se muestran | Plazo «0 a 3 meses» = 35 puntos |
 | `MOTIVOS` | Motivos de pérdida | Precio, financiamiento… |

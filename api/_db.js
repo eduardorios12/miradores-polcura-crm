@@ -167,6 +167,19 @@ function upgrade(d) {
   c.asignacion = c.asignacion || { roles: ['vendedor'], ultimo: '' };
   c.autor = { nombre: PROYECTO.autor.nombre, lema: PROYECTO.autor.lema, ...(c.autor || {}) }; if (!c.autor.instagram) c.autor.instagram = PROYECTO.autor.instagram;
   c.empresa = { email: PROYECTO.email, wa: PROYECTO.whatsapp, ejecutivo: PROYECTO.ejecutivo, ...(c.empresa || {}) };
+  // Cambio de WhatsApp comercial: lo guardado con un número viejo pasa al actual (una sola vez por número).
+  const waViejos = (PROYECTO.whatsappAnterior || []).map(n => String(n).replace(/\D/g, '')).filter(n => n && n !== PROYECTO.whatsapp.replace(/\D/g, ''));
+  if (waViejos.length && c.wa_actual !== PROYECTO.whatsapp) {
+    const esViejo = t => waViejos.includes(String(t || '').replace(/\D/g, ''));
+    const enTexto = t => typeof t !== 'string' ? t : waViejos.reduce((s, n) => s
+      .replace(new RegExp('\\+?' + n.slice(0, 2) + '[\\s.-]?' + n.slice(2, 3) + '[\\s.-]?' + n.slice(3, 7) + '[\\s.-]?' + n.slice(7), 'g'), m => m.startsWith('+') ? PROYECTO.whatsapp : PROYECTO.whatsapp.replace(/\D/g, ''))
+      .replaceAll('wa.me/' + n, 'wa.me/' + PROYECTO.whatsapp.replace(/\D/g, '')), t);
+    if (esViejo(c.empresa.wa)) c.empresa.wa = PROYECTO.whatsapp;
+    d.users.forEach(u => { if (esViejo(u.telefono)) u.telefono = PROYECTO.whatsapp; });
+    c.plantillas.forEach(p => ['texto', 'asunto', 'sinBrochure'].forEach(k => { if (p[k]) p[k] = enTexto(p[k]); }));
+    d.quotes.forEach(q => { if (q.ejecutivo && esViejo(q.ejecutivo.wa)) q.ejecutivo.wa = PROYECTO.whatsapp; });
+    c.wa_actual = PROYECTO.whatsapp;
+  }
   c.motivos = c.motivos || [...MOTIVOS];
   ensureMkt(d);
   return d;
