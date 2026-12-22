@@ -48,10 +48,10 @@ const PAGO_T = {
   no_se: 'Te asesoramos sin compromiso: contado, pie con crédito hipotecario o el crédito directo de la inmobiliaria con pie de 20% y 48 cuotas en UF.',
 };
 const PRES_T = {
-  hasta_2500: 'Los sitios parten desde UF 1.970, así que hay alternativas cerca de tu presupuesto.',
+  hasta_2500: 'Los sitios parten desde UF 2.175, así que hay alternativas cerca de tu presupuesto.',
   '2500_3500': 'Entre UF 2.500 y 3.500 tienes varias alternativas. El valor de cada sitio depende de su ubicación y su vista.',
   mas_3500: 'Con tu presupuesto puedes elegir con libertad, incluidos los sitios de mayor valor.',
-  por_definir: 'Los sitios parten desde UF 1.970. En la visita te mostramos el valor de cada uno para que lo definas con calma.',
+  por_definir: 'Los sitios parten desde UF 2.175. En la visita te mostramos el valor de cada uno para que lo definas con calma.',
 };
 const PLAZO_T = {
   '0-3': 'Quieres concretar en los próximos 3 meses: lo ideal es visitar pronto, para elegir entre los sitios disponibles hoy.',

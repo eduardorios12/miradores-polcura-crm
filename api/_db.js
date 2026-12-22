@@ -5,7 +5,7 @@ import { put, get, head, list } from '@vercel/blob';
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import { ETAPAS, ETAPA_N, CANALES, newId, rid, score, clean, normTel, normMail, today } from './_lib.js';
-import { PROYECTO, SITIOS, PAGO, PLANTILLAS, PB_PLANTILLAS, CAL, MOTIVOS } from './_proyecto.js';
+import { PROYECTO, SITIOS, PAGO, PROMO, LISTA_PRECIOS, PLANTILLAS, PB_PLANTILLAS, CAL, MOTIVOS } from './_proyecto.js';
 import { ensure as ensureMkt } from './_marketing.js';
 
 const PATH = 'crm/db.json';
@@ -179,6 +179,18 @@ function upgrade(d) {
     c.plantillas.forEach(p => ['texto', 'asunto', 'sinBrochure'].forEach(k => { if (p[k]) p[k] = enTexto(p[k]); }));
     d.quotes.forEach(q => { if (q.ejecutivo && esViejo(q.ejecutivo.wa)) q.ejecutivo.wa = PROYECTO.whatsapp; });
     c.wa_actual = PROYECTO.whatsapp;
+  }
+  // Lista de precios nueva: actualiza una sola vez los sitios guardados. Las cotizaciones ya hechas conservan su precio.
+  if (c.precios_v !== LISTA_PRECIOS.version) {
+    c.sitios.forEach(s => {
+      const n = SITIOS.find(x => x.id === String(s.id)); if (!n) return;
+      if (LISTA_PRECIOS.sitios.includes(n.id)) s.uf = n.uf;
+      if (LISTA_PRECIOS.vendidos.includes(n.id)) s.estado = 'vendido';
+    });
+    const miles = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+    const viejo = new RegExp('UF\\s*' + miles(LISTA_PRECIOS.desdeAnterior).replace('.', '\\.?') + '(?!\\d)', 'g');
+    c.plantillas.forEach(p => ['texto', 'asunto', 'sinBrochure'].forEach(k => { if (p[k]) p[k] = p[k].replace(viejo, 'UF ' + miles(PROMO.uf)); }));
+    c.precios_v = LISTA_PRECIOS.version;
   }
   c.motivos = c.motivos || [...MOTIVOS];
   ensureMkt(d);
