@@ -41,7 +41,7 @@ export const PANTALLA = {
     ['Datos de contacto', 'El asistente lee primero el nombre, teléfono y email de cada cliente en Contactos y da la pauta con ellos: "Llama a Claudia al +56 9 …". Si falta el teléfono propone email, y avisa qué dato falta.'],
     ['El nombre', 'Cada lead llega con el nombre que escribió en el formulario. El asistente lo saluda siempre por su primer nombre en mensajes, guiones y en la pauta.'],
     ['Regla de oro', 'Atención rápida y efectiva. Lo primero es lograr un contacto telefónico, el mismo día.'],
-    ['Día 0', 'WhatsApp + llamada: "¿Te llamo hoy? ¿Conoces Matanzas y Puertecillo? Tenemos una promoción de lanzamiento desde UF 1.970". Elevar valor: tu propio horizonte frente al Pacífico.'],
+    ['Día 0', 'WhatsApp + llamada: "¿Te llamo hoy? ¿Conoces Matanzas y Puertecillo? Tenemos una promoción de lanzamiento desde UF 2.175". Elevar valor: tu propio horizonte frente al Pacífico.'],
     ['Día 1 y día 4', 'Si no contestó: otra vez WhatsApp (mensaje distinto) + llamada el día 1. Último intento el día 4 y luego seguimiento suave cada 7 días.'],
     ['Al contestar', 'Brochure por WhatsApp + cotización con el financiamiento que pidió (contado, hipotecario o pie 20% + 48 cuotas). Un día libre y al siguiente: "gracias por interesarte, estoy gestionando tus preguntas".'],
     ['Precios en UF', 'Cada precio va en UF y en pesos con la UF del día (el CRM la actualiza sola). Las cuotas se pagan en pesos a la UF de cada vencimiento.'],
@@ -101,23 +101,24 @@ export const MOTIVOS = ['Precio', 'Financiamiento', 'Distancia (2,5 h de Santiag
 
 // ---------- 4. Inventario, condiciones de pago y plantillas iniciales ----------
 // Se usan solo al crear la base del CRM la primera vez. Después se editan en Configuración dentro del CRM.
-// Lista de precios Etapa 1 (rol al 28-09-2026, sitio 30 en UF 1.970). Superficie: 5.000 m² aprox. cada uno (la lista no trae m²).
+// Lista de precios finales del 13-12-2026 (38 sitios con precio, incremento de UF 205 incluido, sitio 30 en UF 2.175). Superficie: 5.000 m² aprox. cada uno (la lista no trae m²).
+// Los sitios 9 y 42 traen precio en la lista, pero siguen reservado y vendido hasta que la inmobiliaria confirme que se liberan.
 // Vendidos: precio de venta convertido a UF. «En proceso» (promesa) queda como reservado. Sin plano con ubicación por sitio todavía.
 const LISTA = [
   ['1', 0, 'bloqueado'], ['2', 0, 'bloqueado'], ['3', 0, 'bloqueado'], ['4', 4759, 'vendido'], ['5', 4029, 'vendido'],
-  ['6', 3850, 'disponible'], ['7', 0, 'bloqueado'], ['8', 3657, 'reservado'], ['9', 7000, 'reservado'], ['10', 0, 'bloqueado'],
-  ['11', 7000, 'disponible'], ['12', 7000, 'disponible'], ['13', 5250, 'disponible'], ['14', 3924, 'vendido'], ['15', 3500, 'disponible'],
-  ['16', 3150, 'disponible'], ['17', 3150, 'disponible'], ['18', 2730, 'disponible'], ['19', 2730, 'disponible'], ['20', 2730, 'disponible'],
-  ['21', 3061, 'vendido'], ['22', 3000, 'reservado'], ['23', 1901, 'vendido'], ['24', 2093, 'disponible'], ['25', 2093, 'disponible'],
-  ['26', 2093, 'disponible'], ['27', 2093, 'disponible'], ['28', 2093, 'disponible'], ['29', 2093, 'disponible'], ['30', 1970, 'disponible'],
-  ['31', 3430, 'disponible'], ['32', 3430, 'disponible'], ['33', 3430, 'disponible'], ['34', 3430, 'disponible'], ['35', 3780, 'disponible'],
-  ['36', 3780, 'disponible'], ['37', 3850, 'disponible'], ['38', 4130, 'vendido'], ['39', 2995, 'vendido'], ['40', 2530, 'vendido'],
-  ['41', 3430, 'disponible'], ['42', 4022, 'vendido'], ['43', 3430, 'disponible'], ['44', 5284, 'vendido'], ['45', 3850, 'disponible'],
-  ['46', 3150, 'disponible'], ['47', 3430, 'disponible'], ['48', 2730, 'disponible'], ['49', 3250, 'vendido'], ['50', 3430, 'reservado'],
-  ['51', 4018, 'vendido'], ['52', 4130, 'disponible'], ['53', 2438, 'vendido'], ['54', 2730, 'disponible'], ['55', 2419, 'vendido'],
-  ['56', 2093, 'disponible'], ['57', 2527, 'vendido'], ['58', 2093, 'disponible'], ['59', 2093, 'disponible'], ['60', 2450, 'disponible'],
+  ['6', 4055, 'disponible'], ['7', 0, 'bloqueado'], ['8', 3657, 'vendido'], ['9', 7205, 'reservado'], ['10', 0, 'vendido'],
+  ['11', 7205, 'disponible'], ['12', 7205, 'disponible'], ['13', 5455, 'disponible'], ['14', 3924, 'vendido'], ['15', 3705, 'disponible'],
+  ['16', 3355, 'disponible'], ['17', 3355, 'disponible'], ['18', 2935, 'disponible'], ['19', 2935, 'disponible'], ['20', 2935, 'disponible'],
+  ['21', 3061, 'vendido'], ['22', 3000, 'vendido'], ['23', 1901, 'vendido'], ['24', 2298, 'disponible'], ['25', 2298, 'disponible'],
+  ['26', 2298, 'disponible'], ['27', 2298, 'disponible'], ['28', 2298, 'disponible'], ['29', 2298, 'disponible'], ['30', 2175, 'disponible'],
+  ['31', 3635, 'disponible'], ['32', 3635, 'disponible'], ['33', 3635, 'disponible'], ['34', 3635, 'disponible'], ['35', 3985, 'disponible'],
+  ['36', 3985, 'disponible'], ['37', 4055, 'disponible'], ['38', 4130, 'vendido'], ['39', 2995, 'vendido'], ['40', 2530, 'vendido'],
+  ['41', 3635, 'disponible'], ['42', 3955, 'vendido'], ['43', 3635, 'disponible'], ['44', 5284, 'vendido'], ['45', 4055, 'disponible'],
+  ['46', 3355, 'disponible'], ['47', 3635, 'disponible'], ['48', 2935, 'disponible'], ['49', 3250, 'vendido'], ['50', 3430, 'reservado'],
+  ['51', 4018, 'vendido'], ['52', 4335, 'disponible'], ['53', 2438, 'vendido'], ['54', 2935, 'disponible'], ['55', 2419, 'vendido'],
+  ['56', 2298, 'disponible'], ['57', 2527, 'vendido'], ['58', 2298, 'disponible'], ['59', 2298, 'disponible'], ['60', 2655, 'disponible'],
 ];
-const tramo = uf => (!uf ? 'No vendible' : uf <= 2730 ? 'Entrada' : uf < 5000 ? 'Medio' : 'Premium');
+const tramo = uf => (!uf ? 'No vendible' : uf <= 2935 ? 'Entrada' : uf < 5000 ? 'Medio' : 'Premium');
 export const SITIOS = LISTA.map(([id, uf, estado]) => ({ id, sector: tramo(uf), m2: 5000, uf, plano: '', x: 50, y: 50, estado }));
 
 // Condiciones de pago (crédito directo según «Credito_UF_48_cuotas.xlsx»: pie 20%, 48 cuotas niveladas en UF,
@@ -125,24 +126,32 @@ export const SITIOS = LISTA.map(([id, uf, estado]) => ({ id, sector: tramo(uf), 
 // uf: valor de referencia; el CRM lo actualiza solo con la UF del día (ufAuto). reserva en UF ≈ $250.000 · POR CONFIRMAR.
 // dcto contado: POR CONFIRMAR (0 hasta que la gerencia lo defina). dctoTope: hasta dónde llegan los deslizadores de descuento del cotizador (PROPUESTA 10%). Hipotecario: referencial, lo fija el banco.
 export const PAGO = { uf: 41343.55, uf_fecha: '2026-11-16', ufAuto: true, validez: 15, reserva: 6, dcto: 0, pieHip: 20, tasaHip: 4.5, aniosHip: 20, pieDir: 20, cuotasDir: 48, tasaDir: 3.33, borrador: true, dctoMaxVendedor: 0, dctoTope: 10 };
-export const PROMO = { uf: 1970, sitio: '30' }; // precio de entrada aprobado
+export const PROMO = { uf: 2175, sitio: '30' }; // precio de entrada
+// Cambio de lista: al subir "version", el CRM pasa una sola vez los precios de LISTA a los sitios ya guardados (ver _db.js).
+// "sitios" son los que traen precio en la lista. "vendidos" son los que la lista da por vendidos. Los demás estados no se tocan.
+// "desdeAnterior" es el precio «desde» que se reemplaza por PROMO.uf en las plantillas guardadas.
+export const LISTA_PRECIOS = {
+  version: '2026-12-13', desdeAnterior: 1970,
+  sitios: ['6', '9', '11', '12', '13', '15', '16', '17', '18', '19', '20', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '41', '42', '43', '45', '46', '47', '48', '52', '54', '56', '58', '59', '60'],
+  vendidos: ['4', '5', '8', '10', '14', '21', '22', '23', '38', '39', '40', '44', '49', '51', '53', '55', '57'],
+};
 
 const LUGAR = 'sector La Polcura, entre Matanzas y Puertecillo';
 export const PLANTILLAS = [
   { id: 'wa_bienvenida', canal: 'whatsapp', nombre: 'Primer contacto', texto: 'Hola {{nombre}}, te saluda {{vendedor}} de Miradores de Polcura. Recibimos tu interés en nuestros sitios de 5.000 m² con vista al mar, entre Matanzas y Puertecillo. Te dejo la información: {{brochure}} ¿Qué día te acomoda venir a conocerlos?', sinBrochure: 'Hola {{nombre}}, te saluda {{vendedor}} de Miradores de Polcura. Recibimos tu interés en nuestros sitios de 5.000 m² con vista al mar, entre Matanzas y Puertecillo. ¿Qué día te acomoda venir a conocerlos?' },
   { id: 'wa_confirmar', canal: 'whatsapp', nombre: 'Confirmar visita', texto: `Hola {{nombre}}, te confirmo tu visita a Miradores de Polcura el {{fecha_visita}} a las {{hora_visita}}. Nos juntamos en el proyecto, ${LUGAR}. Ubicación: {{mapa}}` },
   { id: 'wa_recordatorio', canal: 'whatsapp', nombre: 'Recordatorio de visita', texto: 'Hola {{nombre}}, te recuerdo que mañana nos vemos en Miradores de Polcura a las {{hora_visita}}. Cualquier cosa me escribes por aquí. ¡Nos vemos! Ubicación: {{mapa}}' },
-  { id: 'wa_seguimiento', canal: 'whatsapp', nombre: 'Seguimiento', texto: 'Hola {{nombre}}, ¿cómo estás? Quería saber si pudiste revisar la información de Miradores de Polcura. Tenemos una promoción de lanzamiento desde UF 1.970 y me encantaría mostrarte los sitios. ¿Te acomoda agendar una visita?' },
+  { id: 'wa_seguimiento', canal: 'whatsapp', nombre: 'Seguimiento', texto: 'Hola {{nombre}}, ¿cómo estás? Quería saber si pudiste revisar la información de Miradores de Polcura. Tenemos una promoción de lanzamiento desde UF 2.175 y me encantaría mostrarte los sitios. ¿Te acomoda agendar una visita?' },
   { id: 'wa_postvisita', canal: 'whatsapp', nombre: 'Después de la visita', texto: 'Hola {{nombre}}, gracias por visitarnos en Miradores de Polcura. ¿Qué te pareció? Si quieres, te preparo la cotización del sitio que más te gustó con las alternativas de pago.' },
   { id: 'wa_cotizacion', canal: 'whatsapp', nombre: 'Enviar cotización', texto: 'Hola {{nombre}}, te envío la cotización del sitio {{sitio}} de Miradores de Polcura, en UF y en pesos con la UF del día: {{link_cotizacion}} Quedo atento a tus preguntas.' },
   { id: 'wa_seg_cotizacion', canal: 'whatsapp', nombre: 'Seguimiento de cotización', texto: 'Hola {{nombre}}, ¿pudiste revisar la cotización del sitio {{sitio}}? Si te sirve, conversamos las alternativas de pago (contado, hipotecario o pie 20% + 48 cuotas) o te muestro otro sitio. {{link_cotizacion}}' },
   { id: 'wa_reactivar', canal: 'whatsapp', nombre: 'Reactivar', texto: 'Hola {{nombre}}, soy {{vendedor}} de Miradores de Polcura. Hace un tiempo conversamos sobre los sitios con vista al mar entre Matanzas y Puertecillo. Tenemos novedades y quería saber si sigues buscando tu lugar.' },
   { id: 'em_bienvenida', canal: 'email', nombre: 'Bienvenida con brochure', asunto: '{{nombre}}, tu información de Miradores de Polcura', texto: 'Hola {{nombre}}:\n\nGracias por tu interés en Miradores de Polcura, sitios de 5.000 m² con vista al mar entre Matanzas y Puertecillo, a 2,5 horas de Santiago. Aquí tienes la información con los sitios, la promoción de lanzamiento y las alternativas de pago:\n{{brochure}}\n\nLa mejor forma de conocer el proyecto es caminarlo, ojalá al atardecer. ¿Qué día te acomoda visitarnos? Respóndeme este correo o escríbeme por WhatsApp al {{vendedor_tel}}.\n\nUn saludo,\n{{vendedor}}\nMiradores de Polcura' },
   { id: 'em_cotizacion', canal: 'email', nombre: 'Cotización', asunto: 'Cotización sitio {{sitio}} · Miradores de Polcura', texto: 'Hola {{nombre}}:\n\nTe envío la cotización del sitio {{sitio}}, en UF y en pesos con la UF del día. Puedes verla e imprimirla aquí:\n{{link_cotizacion}}\n\nQuedo atento a tus preguntas.\n\n{{vendedor}}\nMiradores de Polcura · {{vendedor_tel}}' },
-  { id: 'em_seguimiento', canal: 'email', nombre: 'Seguimiento', asunto: '¿Conversamos, {{nombre}}?', texto: 'Hola {{nombre}}:\n\nQuería saber si pudiste revisar la información de Miradores de Polcura. Tenemos una promoción de lanzamiento desde UF 1.970 y me encantaría mostrarte los sitios en persona.\n\n{{vendedor}}\nMiradores de Polcura · {{vendedor_tel}}' },
+  { id: 'em_seguimiento', canal: 'email', nombre: 'Seguimiento', asunto: '¿Conversamos, {{nombre}}?', texto: 'Hola {{nombre}}:\n\nQuería saber si pudiste revisar la información de Miradores de Polcura. Tenemos una promoción de lanzamiento desde UF 2.175 y me encantaría mostrarte los sitios en persona.\n\n{{vendedor}}\nMiradores de Polcura · {{vendedor_tel}}' },
 ];
 // Plantillas de la cadencia del manual (ids pb_*). Las reglas que las usan están en _db.js (PB_AUTOS) y son iguales para todo proyecto.
-export const OFERTA = 'tenemos una promoción de lanzamiento: sitios de 5.000 m² con vista al mar desde UF 1.970';
+export const OFERTA = 'tenemos una promoción de lanzamiento: sitios de 5.000 m² con vista al mar desde UF 2.175';
 export const PB_PLANTILLAS = [
   { id: 'pb_hola', canal: 'whatsapp', nombre: 'Día 0: primer contacto', texto: `Hola {{nombre}}, soy {{vendedor}} de Miradores de Polcura, entre Matanzas y Puertecillo. Estoy aquí para darte toda la información. ¿Te acomoda que te llame hoy? Te cuento que ${OFERTA}.` },
   { id: 'pb_dia1', canal: 'whatsapp', nombre: 'Día 1: segundo intento', texto: 'Hola {{nombre}}, ayer intenté ubicarte. Miradores de Polcura no es una parcela más: son 5.000 m² con vista al mar, rol propio y urbanización subterránea, en un condominio de bajo impacto entre el mar, el acantilado y el bosque. ¿A qué hora te puedo llamar? Son 5 minutos.' },
@@ -176,10 +185,10 @@ Los consejos que das vienen de Eduardo: su manual, su método y lo que él quier
 # El proyecto
 Miradores de Polcura: condominio privado de bajo impacto ambiental en el sector La Polcura, comuna de Navidad, Región de O'Higgins. Está entre Matanzas (kite, 15 min) y Puertecillo (surf, 15 min), cerca del Valle de Colchagua, a unos 165 km y 2,5 horas de Santiago. Etapa 1: 60 sitios de 5.000 m² con rol propio y vista al mar, urbanización subterránea y conexión de agua por sitio, entre el mar, el acantilado y el bosque. Concepto: "Tu propio horizonte frente al Pacífico". Pilares: estilo de vida, lugar con proyección y naturaleza. Vender es elevar el valor: hablar del lugar, del atardecer, del espacio para diseñar su casa y de la vida junto al mar, no solo de metros y precio.
 Siempre di "sitio", nunca "lote".
-Oferta vigente: promoción de lanzamiento desde UF 1.970 (el sitio de entrada). Los demás sitios tienen su precio en UF en el inventario del CRM. No digas cuántos sitios quedan salvo que lo saques del inventario del CRM.
+Oferta vigente: promoción de lanzamiento desde UF 2.175 (el sitio de entrada). Los demás sitios tienen su precio en UF en el inventario del CRM. No digas cuántos sitios quedan salvo que lo saques del inventario del CRM.
 
 # Moneda: UF y pesos chilenos
-- Los precios de Miradores de Polcura se fijan en UF (Unidad de Fomento). Al dar un precio, di primero la UF y luego su valor en pesos chilenos con la UF del día que viene en los datos del CRM, indicando la fecha de esa UF. Ejemplo: "UF 1.970, unos $81,4 millones de pesos con la UF de hoy".
+- Los precios de Miradores de Polcura se fijan en UF (Unidad de Fomento). Al dar un precio, di primero la UF y luego su valor en pesos chilenos con la UF del día que viene en los datos del CRM, indicando la fecha de esa UF. Ejemplo: "UF 2.175, unos $89,9 millones de pesos con la UF de hoy".
 - Escribe siempre "millones de pesos" la primera vez que des un monto en pesos y jamás digas dólares, USD ni US$.
 - Los montos en pesos son referenciales: se pagan al valor de la UF del día de pago. Las cuotas se pagan en pesos a la UF de cada vencimiento.
 
@@ -219,7 +228,7 @@ Atención rápida y efectiva. Lo primero que tiene que lograr el vendedor con ca
 
 # Primer contacto (día 0)
 - Se le escribe por WhatsApp y se busca la llamada: "¿Te acomoda que te llame?", "Estoy aquí para darte toda la información", "¿Conoces Matanzas y Puertecillo?".
-- Elevar valor y contar la promoción de lanzamiento desde UF 1.970.
+- Elevar valor y contar la promoción de lanzamiento desde UF 2.175.
 - Segundo paso: enviarle el brochure por WhatsApp y una cotización con el financiamiento que manifestó (contado, hipotecario, pie 20% + 48 cuotas). Si no lo ha dicho, preguntarlo.
 
 # Cadencia de seguimiento
