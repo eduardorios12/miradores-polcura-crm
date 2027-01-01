@@ -4,7 +4,7 @@ import { PROYECTO, PANTALLA, PTS, BONO, LABEL } from './_proyecto.js';
 
 export const ETAPAS = ['nuevo', 'contactado', 'visita_agendada', 'visito', 'negociacion', 'reserva', 'vendido', 'perdido'];
 export const ETAPA_N = { nuevo: 'Nuevo', contactado: 'Contactado', visita_agendada: 'Visita agendada', visito: 'Visitó', negociacion: 'Negociación', reserva: 'Reserva / promesa', vendido: 'Vendido', perdido: 'Perdido' };
-export const CANALES = { web: 'Formulario web', meta: 'Formulario Meta', whatsapp: 'WhatsApp', telefono: 'Teléfono', presencial: 'Presencial', referido: 'Referido', portal: 'Portal inmobiliario', instagram: 'Instagram', email: 'Correo', evento: 'Evento / feria', otro: 'Otro' };
+export const CANALES = { web: 'Formulario web', meta: 'Formulario Meta', whatsapp: 'WhatsApp', telefono: 'Teléfono', presencial: 'Presencial', referido: 'Referido', portal: 'Portal inmobiliario', instagram: 'Instagram', messenger: 'Messenger', email: 'Correo', evento: 'Evento / feria', otro: 'Otro' };
 export const BASE = () => process.env.PUBLIC_URL || PROYECTO.url;
 
 export function newId(p = '') {
@@ -49,7 +49,7 @@ export const INTEG = () => {
   const e = process.env;
   return {
     almacenamiento: !!(e.BLOB_READ_WRITE_TOKEN || e.CRM_LOCAL_DB), sheets: !!e.GOOGLE_SHEETS_WEBHOOK_URL, chat: !!e.GOOGLE_CHAT_WEBHOOK_URL,
-    email: !!e.RESEND_API_KEY, whatsapp: !!(e.WHATSAPP_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID), meta_leads: !!e.META_PAGE_TOKEN, ingest: !!e.INGEST_KEY,
+    email: !!e.RESEND_API_KEY, whatsapp: !!(e.WHATSAPP_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID), meta_leads: !!e.META_PAGE_TOKEN, ingest: !!e.INGEST_KEY, mensajes: !!e.ZERNIO_API_KEY,
   };
 };
 

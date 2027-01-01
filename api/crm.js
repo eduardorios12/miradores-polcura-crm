@@ -8,6 +8,7 @@ import { planillaScript } from './_planilla.js';
 import { contarPendientes } from './_entradas.js';
 import { reintentarPendientes } from './lead.js';
 import { llavePublica, guardarSub, borrarSub, misDispositivos, pushPrueba } from './_push.js';
+import { mensajeriaOn, listar as dmListar, hilo as dmHilo, responder as dmResponder, keyOk, redN } from './_mensajes.js';
 import { upsert as mktUpsert, borrar as mktBorrar, pull as mktPull, applyPull as mktApply, realtimeGA4, CONECTORES, TIPOS as MKT_TIPOS } from './_marketing.js';
 
 const LEAD_CAMPOS = ['visita_fecha', 'visita_hora', 'sitio', 'valor', 'motivo_perdida', 'nombre', 'telefono', 'email', 'rut', 'canal', 'campana', 'comuna', ...CAL];
@@ -23,6 +24,15 @@ async function commit(fn) {
   if (fx.length) { const logs = await runFx(fx); if (logs.length) await tx(db => { applyFxLog(db, logs); return true; }).catch(e => console.error('FXLOG', e.message)); }
   return out;
 }
+// Mensajes directos: el cliente vinculado a una conversación, y quién puede verla (quien ve todo, o el vendedor de ese cliente).
+const dmLead = (db, key) => db.leads.find(l => (l.dm || []).some(x => x.key === key));
+const dmVe = (db, me, key) => { const l = dmLead(db, key); return can(me, 'ver_todo') || (!!l && canSee(me, l)); };
+const dmVincular = (db, lead, c, autor) => {
+  db.leads.forEach(l => { if (l.dm) l.dm = l.dm.filter(x => x.key !== c.key); });
+  const red = c.key.split(':')[0];
+  fixLead(lead); lead.dm = (lead.dm || []).concat({ key: c.key, red, nombre: clean(c.nombre, 80), usuario: clean(c.usuario, 60) });
+  hist(lead, 'cambio', `Conversación de ${redN(red)} vinculada${c.usuario ? ': @' + clean(c.usuario, 60) : ''}`, autor);
+};
 const firstContact = (l, u) => { if (!l.primer_contacto) { l.primer_contacto = new Date().toISOString(); l.primer_contacto_por = u.id; } };
 
 export default async function handler(req, res) {
@@ -104,6 +114,7 @@ export default async function handler(req, res) {
         if (!nuevo && !canSee(me, lead)) throw new E(409, `Ese contacto ya existe y lo atiende ${userName(db, lead.responsable_id) || 'otro vendedor'}. Se le avisó.`);
         if (d.nota) { lead.notas.push({ t: new Date().toISOString(), txt: clean(d.nota, 2000), autor: me.nombre }); hist(lead, 'nota', d.nota, me.nombre); }
         if (['presencial', 'telefono', 'whatsapp'].includes(canal) && nuevo) { firstContact(lead, me); setEtapa(lead, canal === 'presencial' ? 'visito' : 'contactado', me.nombre); }
+        if (keyOk(d.dm?.key) && dmVe(db, me, d.dm.key)) dmVincular(db, lead, d.dm, me.nombre);
         if (nuevo) push(fire(db, lead, 'lead_nuevo'));
         if (nuevo && lead.etapa !== 'nuevo') push(fire(db, lead, 'etapa'));
         return { lead, nuevo };
@@ -218,6 +229,60 @@ export default async function handler(req, res) {
       if (r === 'off') return json(res, 200, { ok: false, error: 'La API de WhatsApp Business todavía no está configurada' });
       const out = await tx(db => { const x = db.leads.find(y => y.id === d.id); hist(x, 'whatsapp', 'Brochure enviado por WhatsApp (API)', me.nombre); x.historial.at(-1).bro = true; firstContact(x, me); return { lead: x }; });
       return json(res, 200, { ok: true, ...out });
+    }
+
+    // ---------- mensajes directos (Instagram y Messenger) ----------
+    if (a.startsWith('dm_')) {
+      if (!mensajeriaOn()) return json(res, 200, { ok: false, falta: true, error: 'Falta la clave de Zernio (ZERNIO_API_KEY)' });
+      const ext = async p => { try { return await p; } catch (e) { throw new E(502, e.message); } };
+      if (a === 'dm_list') {
+        const r = await ext(dmListar());
+        const conversaciones = r.conversaciones.filter(c => dmVe(db, me, c.key)).map(c => {
+          const l = dmLead(db, c.key), ok = db.dm_ok?.[c.key];
+          return { ...c, lead_id: l?.id || '', pendiente: !!c.pendiente && !(ok && ok >= c.t) };
+        });
+        return json(res, 200, { ok: true, conversaciones, avisos: r.avisos });
+      }
+      if (!keyOk(d.key) || !dmVe(db, me, d.key)) deny();
+      const [red, pid] = d.key.split(':'), persona = can(me, 'ver_todo') ? '' : pid;
+      if (a === 'dm_hilo') {
+        const r = await ext(dmHilo(red, d.conv, persona));
+        const { telefono, email } = r.escritos;
+        const s = !dmLead(db, d.key) && (telefono || email) ? db.leads.find(l => canSee(me, l) && ((telefono && l.telefono === telefono) || (email && l.email === email))) : null;
+        return json(res, 200, { ok: true, ...r, sugerido: s?.id || '' });
+      }
+      if (a === 'dm_ok') {
+        if (!can(me, 'editar')) deny();
+        await tx(db => { db.dm_ok = db.dm_ok || {}; db.dm_ok[d.key] = new Date().toISOString(); return true; });
+        return json(res, 200, { ok: true });
+      }
+      if (a === 'dm_vincular') {
+        const r = await tx(db => {
+          const l = db.leads.find(x => x.id === d.lead_id); if (!l || !canEdit(me, l)) deny();
+          if (d.quitar) { l.dm = (l.dm || []).filter(x => x.key !== d.key); hist(l, 'cambio', `Conversación de ${redN(red)} desvinculada`, me.nombre); }
+          else dmVincular(db, l, d, me.nombre);
+          return { lead: l };
+        });
+        return json(res, 200, { ok: true, ...r });
+      }
+      if (a === 'dm_enviar') {
+        const act = dmLead(db, d.key); if (!can(me, 'editar') || (act && !canEdit(me, act))) deny();
+        const txt = String(d.txt || '').trim();
+        if (!txt) throw new E(400, 'Escribe un mensaje');
+        if (txt.length > 1000) throw new E(400, 'El mensaje supera los 1.000 caracteres');
+        if (!/^[\w-]{16,64}$/.test(d.idem || '')) throw new E(400, 'Falta el identificador del envío');
+        await ext(dmResponder(red, d.conv, txt, d.idem, persona));
+        // El mensaje ya salió: si falla la anotación en la ficha no se informa como error, para que nadie lo mande dos veces.
+        const r = act ? await commit((db, push) => {
+          const l = dmLead(db, d.key); if (!l) return {}; fixLead(l);
+          hist(l, 'actividad', `${redN(red)}: ${clean(txt, 400)}`, me.nombre); l.historial.at(-1).act = 'otro';
+          firstContact(l, me); if (l.etapa === 'nuevo') { setEtapa(l, 'contactado', me.nombre); push(fire(db, l, 'etapa')); }
+          l.actualizado = new Date().toISOString();
+          return { lead: l };
+        }).catch(e => { console.error('DM_FICHA', e.message); return {}; }) : {};
+        return json(res, 200, { ok: true, ...r });
+      }
+      return json(res, 400, { ok: false });
     }
 
     // ---------- cotizaciones ----------

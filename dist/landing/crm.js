@@ -28,7 +28,7 @@
       .then(r => { if (r.status === 401 && !/^(login|setup)/.test(a)) { showLogin(); throw new Error('sesion'); } return r.json().catch(() => ({ ok: false, error: 'Error del servidor' })); });
   }
   const ICON = {
-    inicio: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', pipeline: 'M3 4h5v16H3zM10 4h5v10h-5zM17 4h4v6h-4z', contactos: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0z',
+    mensajes: 'M4 3h16a1 1 0 011 1v12a1 1 0 01-1 1H9l-5 4v-4a1 1 0 01-1-1V4a1 1 0 011-1zm3 4v1.8h10V7zm0 4v1.8h7V11z', inicio: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', pipeline: 'M3 4h5v16H3zM10 4h5v10h-5zM17 4h4v6h-4z', contactos: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0z',
     tareas: 'M4 5h16v2H4zm0 6h10v2H4zm0 6h7v2H4zm13-4l2 2 4-4 1.4 1.4L19 17.8l-3.4-3.4z', agenda: 'M5 4h2V2h2v2h6V2h2v2h2a1 1 0 011 1v15a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zm0 6v10h14V10z',
     cotizaciones: 'M6 2h9l5 5v15H6zm8 1.5V8h4.5M9 12h8v1.6H9zm0 4h8v1.6H9z', simulador: 'M6 2h12a1 1 0 011 1v18a1 1 0 01-1 1H6a1 1 0 01-1-1V3a1 1 0 011-1zm1 2v5h10V4zm0 7v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2zm4 0v6h2v-6zm-8 4v2h2v-2zm4 0v2h2v-2z', reportes: 'M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z', marketing: 'M3 17l5-5 4 4 7-8 2 2-9 10-4-4-3.6 3.6zM3 21h18v-2H3z',
     automatizaciones: 'M13 2L4 14h7l-1 8 9-12h-7z', asistente: 'M12 2l2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2zM19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1z', config: 'M12 8a4 4 0 100 8 4 4 0 000-8zm8.9 5.4l-2-.3a7 7 0 01-.7 1.6l1.2 1.7-1.6 1.6-1.7-1.2a7 7 0 01-1.6.7l-.3 2h-2.4l-.3-2a7 7 0 01-1.6-.7l-1.7 1.2-1.6-1.6 1.2-1.7a7 7 0 01-.7-1.6l-2-.3v-2.4l2-.3a7 7 0 01.7-1.6L5.6 7.1l1.6-1.6 1.7 1.2a7 7 0 011.6-.7l.3-2h2.4l.3 2a7 7 0 011.6.7l1.7-1.2 1.6 1.6-1.2 1.7a7 7 0 01.7 1.6l2 .3z',
@@ -87,7 +87,7 @@
     api('boot').then(r => {
       if (!r.ok) return showLogin();
       S = r; $('#login').hidden = true; $('#app').hidden = false; if (r.config && r.config.autor) { AUTOR = r.config.autor; firma(); }
-      buildNav(); route(); pushSync(); if (r.migrados && !ls.get('migr')) { toast(r.migrados + ' leads del CRM anterior quedaron cargados'); ls.set('migr', 1); }
+      buildNav(); route(); pushSync(); if (view !== 'mensajes') dmCargar(); if (r.migrados && !ls.get('migr')) { toast(r.migrados + ' leads del CRM anterior quedaron cargados'); ls.set('migr', 1); }
     }).catch(() => {});
   }
   function refresh(force) {
@@ -99,12 +99,12 @@
 
   // ---------- navegación ----------
   const VIEWS = [
-    ['inicio', 'Inicio'], ['asistente', 'Asistente'], ['pipeline', 'Pipeline'], ['contactos', 'Contactos'], ['tareas', 'Tareas'], ['agenda', 'Agenda'], ['cotizaciones', 'Cotizaciones'], ['simulador', 'Simulador'],
+    ['inicio', 'Inicio'], ['asistente', 'Asistente'], ['mensajes', 'Mensajes'], ['pipeline', 'Pipeline'], ['contactos', 'Contactos'], ['tareas', 'Tareas'], ['agenda', 'Agenda'], ['cotizaciones', 'Cotizaciones'], ['simulador', 'Simulador'],
     ['reportes', 'Reportes'], ['marketing', 'Análisis de marketing', () => can('reportes')], ['automatizaciones', 'Automatización', () => can('automatizaciones') || can('plantillas')], ['config', 'Configuración'],
   ];
   function buildNav() {
     const t = today(), mine = S.leads.reduce((n, l) => n + openT(l).filter(x => x.asignado === S.me.id && (x.fecha <= t || x.atrasos)).length, 0);
-    $('#nav').innerHTML = VIEWS.filter(v => !v[2] || v[2]()).map(v => '<a href="#/' + v[0] + '" data-v="' + v[0] + '" class="' + (v[0] === view ? 'on' : '') + '">' + ico(v[0]) + '<span>' + v[1] + '</span>' + (v[0] === 'tareas' && mine ? '<b class="badge">' + mine + '</b>' : '') + '</a>').join('');
+    $('#nav').innerHTML = VIEWS.filter(v => !v[2] || v[2]()).map(v => '<a href="#/' + v[0] + '" data-v="' + v[0] + '" class="' + (v[0] === view ? 'on' : '') + '">' + ico(v[0]) + '<span>' + v[1] + '</span>' + (v[0] === 'mensajes' && dmPend() ? '<b class="badge">' + dmPend() + '</b>' : '') + (v[0] === 'tareas' && mine ? '<b class="badge">' + mine + '</b>' : '') + '</a>').join('');
     $('#meBox').innerHTML = '<span class="av">' + initials(S.me.nombre) + '</span><div><b>' + esc(S.me.nombre) + '</b><small>' + esc(S.roles[S.me.rol].n) + '</small></div><button class="lnk" id="out" title="Salir">Salir</button>';
     $('#out').onclick = () => api('logout', {}).then(() => { S = null; despedida(); });
     if (!APP_INST) $('#nav').insertAdjacentHTML('beforeend', '<a href="#" id="binst" class="inst"><span class="ico">📲</span><span>Instalar en tu celular</span></a>');
@@ -219,7 +219,7 @@
     if (!S) return;
     $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view));
     $('#vtitle').textContent = (VIEWS.find(v => v[0] === view) || [, ''])[1];
-    const fn = { inicio, asistente, pipeline, contactos, tareas, agenda, cotizaciones, simulador, reportes, marketing, automatizaciones, config }[view] || inicio;
+    const fn = { inicio, mensajes, asistente, pipeline, contactos, tareas, agenda, cotizaciones, simulador, reportes, marketing, automatizaciones, config }[view] || inicio;
     fn($('#main'));
   }
 
@@ -283,7 +283,7 @@
   }
   function integBox() {
     const I = S.integraciones;
-    return '<div class="integ">' + [['almacenamiento', 'Base de datos en Vercel'], ['sheets', 'Copia en Google Sheets'], ['chat', 'Aviso en Google Chat'], ['email', 'Correos automáticos (Resend)'], ['whatsapp', 'WhatsApp Business API'], ['meta_leads', 'Formularios Meta'], ['ingest', 'Entrada Zapier / Make']]
+    return '<div class="integ">' + [['almacenamiento', 'Base de datos en Vercel'], ['sheets', 'Copia en Google Sheets'], ['chat', 'Aviso en Google Chat'], ['email', 'Correos automáticos (Resend)'], ['whatsapp', 'WhatsApp Business API'], ['meta_leads', 'Formularios Meta'], ['ingest', 'Entrada Zapier / Make'], ['mensajes', 'Instagram y Messenger (Zernio)']]
       .map(x => '<span class="' + (I[x[0]] ? 'on' : '') + '">' + (I[x[0]] ? '✓ ' : '○ ') + x[1] + '</span>').join('') + '</div><p class="hint">Lo que está en gris se activa con su llave en Vercel. Mientras tanto, WhatsApp y correo funcionan en modo asistido: el CRM deja el mensaje listo y el vendedor lo envía con un clic.</p>';
   }
 
@@ -399,6 +399,117 @@
     if ($('#bAs')) $('#bAs').onchange = e => e.target.value && bulk({ responsable_id: e.target.value === '_none' ? '' : e.target.value });
     if ($('#bEt')) $('#bEt').onchange = e => e.target.value && bulk({ etapa: e.target.value });
     if ($('#imp')) $('#imp').onclick = importModal;
+  }
+
+  // ---------- mensajes directos (Instagram y Messenger, vía Zernio) ----------
+  // Las conversaciones se leen en vivo; en el CRM solo queda con qué cliente está vinculada cada una.
+  const DM = { lista: null, t: 0, avisos: [], error: '', cargando: false, hilos: {}, filtro: 'todas', q: '', borr: {}, idem: {} };
+  const DM_RED = { instagram: 'Instagram', facebook: 'Messenger' };
+  const dmKey = () => { const p = location.hash.split('/'); return p[1] === 'mensajes' && p[2] ? decodeURIComponent(p[2]) : ''; };
+  const dmDe = key => (DM.lista || []).find(c => c.key === key);
+  const dmPend = () => (DM.lista || []).filter(c => c.pendiente).length;
+  const dmHora = iso => { if (!iso) return ''; const d = new Date(iso); return dkey(d) === today() ? d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }); };
+  const dmPinta = () => { if (S) buildNav(); if (view === 'mensajes' && !$('#dlg').open) render(); };
+  function dmCargar() {
+    if (!S || !S.integraciones.mensajes || DM.cargando) return Promise.resolve();
+    DM.cargando = true;
+    return api('dm_list', {}).then(r => {
+      DM.t = Date.now(); DM.error = r.ok ? '' : r.error || 'No se pudieron leer los mensajes';
+      if (r.ok) { DM.lista = r.conversaciones; DM.avisos = r.avisos || []; }
+    }).catch(() => { DM.t = Date.now(); DM.error = 'Sin conexión con el CRM'; }).then(() => { DM.cargando = false; dmPinta(); });
+  }
+  function dmHiloCargar(key) {
+    const c = dmDe(key); if (!c) return Promise.resolve();
+    const h = DM.hilos[key] = DM.hilos[key] || {}; if (h.cargando) return Promise.resolve(); h.cargando = true;
+    return api('dm_hilo', { key, conv: c.id }).then(r => { if (r.ok) Object.assign(h, r, { error: '', de: c.t }); else Object.assign(h, { error: r.error || 'No se pudo abrir', de: c.t }); })
+      .catch(() => Object.assign(h, { error: 'Sin conexión con el CRM', de: c.t })).then(() => { h.cargando = false; if (dmKey() === key) dmPinta(); });
+  }
+  setInterval(() => { if (S && !document.hidden && (view === 'mensajes' ? Date.now() - DM.t > 55e3 : Date.now() - DM.t > 10 * 6e4)) dmCargar(); }, 30000);
+
+  function mensajes(m) {
+    if (!S.integraciones.mensajes) {
+      m.innerHTML = '<div class="card narrow"><h3>Mensajes de Instagram y Messenger</h3><p>Aquí verás y responderás los mensajes directos de <b>@' + esc(PRY().instagram) + '</b> y de la página de Facebook, unidos a la ficha de cada cliente.</p>' +
+        (can('config') ? '<p><b>Falta un paso:</b> la clave de Zernio, que es quien conecta Instagram y Facebook.</p><ol class="ipasos"><li>Entra a <a href="https://zernio.com/dashboard/api-keys" target="_blank" rel="noopener">Zernio › API keys</a>, toca <b>Create API key</b> y copia la clave (empieza con <code>sk_</code>; se muestra una sola vez).</li><li>En Vercel, proyecto del CRM › Settings › Environment Variables, agrega <code>ZERNIO_API_KEY</code> con esa clave.</li><li>Vuelve a publicar (Deployments › Redeploy) y abre esta pestaña.</li></ol>' : '<p class="hint">Falta que un administrador conecte la clave de Zernio.</p>') + '</div>';
+      return;
+    }
+    const key = dmKey(); if (/^#\/mensajes/.test(location.hash)) DM.sel = key;
+    const c = dmDe(key), foco = document.activeElement && document.activeElement.id, lst = $('#dmL', m), y = lst ? lst.scrollTop : 0, log0 = $('#dmLog', m);
+    const abajo = !log0 || log0.dataset.k !== key || log0.scrollHeight - log0.scrollTop - log0.clientHeight < 40, yLog = log0 ? log0.scrollTop : 0;
+    if (Date.now() - DM.t > 45e3) dmCargar();
+    const q = DM.q.toLowerCase(), L = (DM.lista || []).filter(x => (DM.filtro === 'pend' ? x.pendiente : DM.filtro === 'todas' || x.red === DM.filtro) && (!q || [x.nombre, x.usuario, x.ultimo, (byId(x.lead_id) || {}).nombre].join(' ').toLowerCase().indexOf(q) > -1));
+    const filtros = [['todas', 'Todas'], ['pend', 'Por responder' + (dmPend() ? ' (' + dmPend() + ')' : '')], ['instagram', 'Instagram'], ['facebook', 'Messenger']];
+    m.innerHTML = (DM.error ? '<p class="dmav">' + esc(DM.error) + '</p>' : '') + DM.avisos.map(a => '<p class="dmav">' + esc(a) + '</p>').join('') +
+      '<div class="dm' + (c ? ' abierta' : '') + '"><div class="dml"><div class="dmf"><input type="search" id="dmQ" placeholder="Buscar en mensajes" value="' + esc(DM.q) + '"><div class="cz-q">' + filtros.map(f => '<button type="button" data-dmf="' + f[0] + '" class="' + (DM.filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>').join('') + '</div></div>' +
+      '<div id="dmL" class="dmlist">' + (!DM.lista ? '<p class="empty">' + (DM.error ? 'No se pudieron leer los mensajes.' : 'Leyendo mensajes…') + '</p>' : L.map(x => {
+        const l = byId(x.lead_id);
+        return '<a href="#/mensajes/' + encodeURIComponent(x.key) + '" class="dmi' + (x.key === key ? ' on' : '') + (x.pendiente ? ' pend' : '') + '"><span class="av">' + initials(x.nombre.replace(/[._]/g, ' ')) + '</span><div><b>' + esc(l ? l.nombre : x.nombre) + '</b><p>' + esc(x.ultimo === '[Attachment]' ? 'Foto, video o archivo' : x.ultimo) + '</p><small>' + DM_RED[x.red] + (l ? ' · ' + S.etapa_n[l.etapa] : '') + (x.pendiente ? ' · <b class="red">' + (x.soloAuto ? 'Solo saludo automático' : 'Por responder') + '</b>' : '') + '</small></div><time>' + dmHora(x.t) + '</time></a>';
+      }).join('') || '<p class="empty">No hay conversaciones con ese filtro.</p>') + '</div></div><div class="dmh">' + (c ? dmHiloHtml(c) : key && DM.lista ? '<p class="empty">Esa conversación no está disponible. <a href="#/mensajes">Ver todas</a></p>' : '<p class="empty">Elige una conversación para leerla.</p>') + '</div></div>';
+    $('#dmL', m).scrollTop = y;
+    $$('[data-dmf]', m).forEach(b => b.onclick = () => { DM.filtro = b.dataset.dmf; render(); });
+    $('#dmQ', m).oninput = e => { DM.q = e.target.value; const p = e.target.selectionStart; render(); const i = $('#dmQ'); i.focus(); try { i.setSelectionRange(p, p); } catch (x) {} };
+    if (!c) return;
+    const h = DM.hilos[key]; if (!h || (!h.cargando && h.de !== c.t)) dmHiloCargar(key);
+    const log = $('#dmLog', m); if (log) log.scrollTop = abajo ? log.scrollHeight : yLog;
+    const tx = $('#dmTxt', m);
+    if (tx) { tx.oninput = () => { DM.borr[key] = tx.value; delete DM.idem[key]; $('#dmN', m).textContent = tx.value.length > 800 ? tx.value.length + ' de 1.000' : ''; }; if (foco === 'dmTxt') { tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length); } }
+    const f = $('#dmForm', m); if (f) f.onsubmit = e => { e.preventDefault(); dmEnviar(c, tx.value.trim()); };
+    const on = (id, fn) => { const b = $(id, m); if (b) b.onclick = fn; };
+    on('#dmOk', () => api('dm_ok', { key }).then(r => { if (!r.ok) return toast(r.error || 'No se pudo guardar'); c.pendiente = false; toast('Marcada como atendida'); dmPinta(); }));
+    on('#dmNew', () => dmCrear(c, h));
+    on('#dmVin', () => dmVincularModal(c));
+    on('#dmSug', () => dmUnir(c, h.sugerido));
+    on('#dmQuit', () => { if (confirm('¿Separar esta conversación de la ficha del cliente?')) api('dm_vincular', { key, lead_id: c.lead_id, quitar: true }).then(r => { if (!r.ok) return toast(r.error || 'No se pudo separar'); merge(r); c.lead_id = ''; render(); }); });
+  }
+  function dmHiloHtml(c) {
+    const h = DM.hilos[c.key] || {}, l = byId(c.lead_id), ed = can('editar'), s = byId(h.sugerido);
+    const fuera = c.url || (c.red === 'facebook' ? 'https://business.facebook.com/latest/inbox/messenger' : 'https://www.instagram.com/direct/inbox/');
+    const adj = a => { const n = { image: 'Foto', video: 'Video', audio: 'Audio', share: 'Publicación compartida', story_mention: 'Mención en historia', ig_reel: 'Reel' }[a.tipo] || 'Archivo'; return a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + (a.tipo === 'image' ? '<img src="' + esc(a.url) + '" alt="Foto enviada" loading="lazy">' : 'Ver ' + n.toLowerCase()) + '</a>' : '<em>' + n + '</em>'; };
+    let dia = '';
+    const msgs = (h.mensajes || []).map(x => {
+      const d = x.t ? dkey(new Date(x.t)) : '', sep = d && d !== dia ? '<div class="dmd">' + fdia(d) + '</div>' : ''; dia = d || dia;
+      const txt = x.borrado ? '<em>Mensaje eliminado</em>' : (x.txt && x.txt !== '[Attachment]' ? esc(x.txt).replace(/\n/g, '<br>') : '');
+      return sep + '<div class="dmm' + (x.mio ? ' mio' : '') + '">' + (x.historia ? '<em>Te mencionó en su historia</em> ' : '') + txt + x.adj.map(adj).join('') + (!txt && !x.adj.length && !x.historia ? '<em>Foto, video o archivo: ábrelo en ' + DM_RED[c.red] + '</em>' : '') + '<small>' + (x.t ? new Date(x.t).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '') + (x.auto ? ' · automático' : '') + '</small></div>';
+    }).join('');
+    const v = h.ventana && h.ventana.estado;
+    return '<div class="dmt"><a href="#/mensajes" class="dmback" aria-label="Volver a las conversaciones">←</a><div><b>' + esc(c.nombre) + '</b><small>' + DM_RED[c.red] + ' · <a href="' + esc(fuera) + '" target="_blank" rel="noopener">abrir en ' + DM_RED[c.red] + '</a></small></div>' +
+      (ed && c.pendiente ? '<button class="btn sm line" id="dmOk">Marcar atendida</button>' : '') + '</div>' +
+      '<div class="dmc">' + (l ? '<span>Cliente: <b>' + esc(l.nombre) + '</b> · ' + S.etapa_n[l.etapa] + '</span><button class="btn sm dark" data-lead="' + l.id + '">Ver ficha</button>' + (ed ? '<button class="lnk" id="dmQuit">Separar</button>' : '') :
+        s ? '<span>Parece ser <b>' + esc(s.nombre) + '</b>: escribió el mismo teléfono o correo.</span><button class="btn sm" id="dmSug">Unir a su ficha</button><button class="lnk" id="dmVin">Es otra persona</button>' :
+        '<span>Todavía no es cliente en el CRM.</span>' + (can('crear') ? '<button class="btn sm" id="dmNew">Crear cliente</button>' : '') + (ed ? '<button class="btn sm line" id="dmVin">Unir a uno existente</button>' : '')) + '</div>' +
+      '<div class="dmlog" id="dmLog" data-k="' + esc(c.key) + '">' + (h.error ? '<p class="dmav">' + esc(h.error) + '</p>' : '') + (h.mensajes ? msgs || '<p class="empty">Sin mensajes.</p>' : h.error ? '' : '<p class="empty">Abriendo conversación…</p>') + '</div>' +
+      (!ed || !h.mensajes ? '' : v === 'cerrada' ? '<p class="dmcer">Pasaron más de 7 días desde su último mensaje. Meta no permite responder por aquí hasta que vuelva a escribir' + (l && l.telefono ? ', pero puedes escribirle por <a href="' + waLink(l) + '" target="_blank" rel="noopener">WhatsApp</a>.' : '.') + '</p>' :
+        '<form id="dmForm" class="dmform"><textarea id="dmTxt" rows="2" maxlength="1000" placeholder="Escribe tu respuesta" aria-label="Tu respuesta">' + esc(DM.borr[c.key] || '') + '</textarea><button class="btn"' + (h.enviando ? ' disabled' : '') + '>' + (h.enviando ? 'Enviando…' : 'Enviar') + '</button><small id="dmN"></small></form>');
+  }
+  function dmEnviar(c, txt) {
+    const h = DM.hilos[c.key]; if (!txt || h.enviando) return;
+    h.enviando = true; DM.borr[c.key] = txt; DM.idem[c.key] = DM.idem[c.key] || crypto.randomUUID(); render();
+    api('dm_enviar', { key: c.key, conv: c.id, txt, idem: DM.idem[c.key] }).then(r => {
+      h.enviando = false; if (!r.ok) { toast(r.error || 'No se pudo enviar', 7000); return dmPinta(); }
+      DM.borr[c.key] = ''; delete DM.idem[c.key]; if (r.lead) merge(r);
+      h.mensajes.push({ mio: true, txt, t: new Date().toISOString(), adj: [] }); c.pendiente = false; c.ultimo = txt; c.t = h.de = new Date().toISOString();
+      toast('Mensaje enviado por ' + DM_RED[c.red]); dmPinta(); setTimeout(() => dmCargar(), 4000);
+    }).catch(() => { h.enviando = false; toast('No hubo respuesta del CRM. Revisa la conversación antes de reenviar.', 7000); dmPinta(); });
+  }
+  function dmUnir(c, id) {
+    return api('dm_vincular', { key: c.key, lead_id: id, nombre: c.nombre, usuario: c.usuario }).then(r => {
+      if (!r.ok) return toast(r.error || 'No se pudo unir');
+      S.leads.forEach(x => { if (x.dm) x.dm = x.dm.filter(y => y.key !== c.key); }); merge(r); c.lead_id = id; toast('Conversación unida a ' + r.lead.nombre); if ($('#dlg').open) closeModal(); else render();
+    });
+  }
+  function dmVincularModal(c) {
+    const d = modal('<h2>Unir a un cliente</h2><p class="hint">Conversación de ' + esc(c.nombre) + '</p><input type="search" id="dvQ" placeholder="Nombre, teléfono o correo" autofocus><ul class="mini" id="dvL"></ul>');
+    const pinta = () => { const q = $('#dvQ', d).value.trim().toLowerCase(); $('#dvL', d).innerHTML = S.leads.filter(l => q.length < 2 || [l.nombre, l.telefono, l.email].join(' ').toLowerCase().indexOf(q) > -1).slice(0, 8).map(l => '<li><span><b>' + esc(l.nombre) + '</b><br><small>' + esc(l.telefono || l.email) + '</small></span><button class="btn sm line" type="button" data-unir="' + l.id + '">Unir</button></li>').join('') || '<li>No hay clientes con ese dato.</li>'; $$('[data-unir]', d).forEach(b => b.onclick = () => dmUnir(c, b.dataset.unir)); };
+    $('#dvQ', d).oninput = pinta; pinta();
+  }
+  function dmCrear(c, h) {
+    const e = (h && h.escritos) || {};
+    const d = modal('<h2>Crear cliente</h2><p class="hint">Desde ' + DM_RED[c.red] + ': ' + esc(c.nombre) + (e.telefono || e.email ? '. El teléfono o correo salió de lo que escribió en el chat: revísalo.' : '. Si aún no te da su teléfono, puedes crearlo igual y agregarlo después.') + '</p><form id="dmCF" class="f2"><label style="grid-column:1/-1">Nombre<input name="nombre" required value="' + esc(c.red === 'facebook' ? c.nombre : '') + '" placeholder="' + esc(c.nombre) + '"></label><label>Teléfono<input name="telefono" inputmode="tel" value="' + esc(e.telefono || '') + '"></label><label>Email<input name="email" type="email" value="' + esc(e.email || '') + '"></label>' +
+      (can('asignar') ? '<label>Responsable<select name="responsable_id"><option value="">Asignar por turno</option>' + sellers().map(u => '<option value="' + u.id + '">' + esc(u.nombre) + '</option>').join('') + '</select></label>' : '') + '<p class="hint" style="grid-column:1/-1">Queda en etapa «Nuevo» y se activan las automatizaciones de cliente nuevo.</p><div class="row" style="grid-column:1/-1"><button class="btn">Crear cliente</button></div></form>');
+    $('#dmCF', d).onsubmit = ev => {
+      ev.preventDefault(); const b = $('button.btn', ev.target); b.disabled = true; const v = Object.fromEntries(new FormData(ev.target));
+      v.canal = c.red === 'facebook' ? 'messenger' : 'instagram'; v.dm = { key: c.key, nombre: c.nombre, usuario: c.usuario };
+      api('lead_create', v).then(r => { b.disabled = false; if (!r.ok) return toast(r.error || 'No se pudo crear', 5000); merge(r); c.lead_id = r.lead.id; toast(r.nuevo ? 'Cliente creado' : 'Ya existía: se unió a su ficha', 4000); closeModal(); setTimeout(() => refresh(true), 1200); }).catch(() => { b.disabled = false; toast('Sin conexión con el CRM'); });
+    };
   }
 
   // ---------- importar CSV ----------
@@ -790,7 +901,7 @@
   const ddiff = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5) + 1;
   const reachedE = (l, e) => !!(l.etapa_t && l.etapa_t[e]) || S.etapas.indexOf(l.etapa) >= S.etapas.indexOf(e) && l.etapa !== 'perdido';
   const ldia = l => l.creado ? dkey(new Date(l.creado)) : '';
-  const META_CH = ['meta', 'instagram'];
+  const META_CH = ['meta', 'instagram', 'messenger'];
   const MDIM = {
     anuncio: { n: 'Anuncio', row: r => r.anuncio, lead: l => (l.origen && l.origen.utm_content) || '' },
     conjunto: { n: 'Conjunto', row: r => r.conjunto, lead: l => (l.origen && l.origen.utm_term) || '' },
@@ -1355,7 +1466,7 @@
   // ---------- ficha del lead ----------
   $('#shade').onclick = closeLead;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').open) closeLead(); });
-  function closeLead() { $('#drawer').classList.remove('on'); $('#shade').classList.remove('on'); if (/^#[0-9]{8}-/.test(location.hash)) history.replaceState(null, '', '#/' + view); render(); }
+  function closeLead() { $('#drawer').classList.remove('on'); $('#shade').classList.remove('on'); if (/^#[0-9]{8}-/.test(location.hash)) history.replaceState(null, '', '#/' + view + (view === 'mensajes' && DM.sel ? '/' + encodeURIComponent(DM.sel) : '')); render(); }
   function waLink(l, txt) { return 'https://wa.me/' + String(l.telefono || '').replace(/\D/g, '') + (txt ? '?text=' + encodeURIComponent(txt) : ''); }
   function fill(txt, l, q) {
     const v = S.users.find(u => u.id === l.responsable_id) || S.me;
@@ -1385,6 +1496,7 @@
       (ed ? '<div class="ds"><div class="acts">' +
         (l.telefono ? '<div class="dd"><button class="btn sm wa" type="button">WhatsApp ▾</button><div class="ddm">' + wa.map(p => '<a target="_blank" rel="noopener" data-wa="' + p.id + '" href="' + waLink(l, fill(p.texto, l)) + '">' + esc(p.nombre) + '</a>').join('') + '<a target="_blank" rel="noopener" data-wa="" href="' + waLink(l) + '">Chat sin plantilla</a></div></div><a class="btn sm line" href="tel:' + esc(l.telefono) + '" id="call">Llamar</a>' : '') +
         (l.email ? '<div class="dd"><button class="btn sm line" type="button">Correo ▾</button><div class="ddm">' + em.map(p => '<a data-em="' + p.id + '" href="mailto:' + esc(l.email) + '?subject=' + encodeURIComponent(fill(p.asunto, l)) + '&body=' + encodeURIComponent(fill(p.texto, l)) + '">' + esc(p.nombre) + '</a>').join('') + '</div></div>' : '') +
+        (l.dm || []).map(x => '<a class="btn sm line" href="#/mensajes/' + encodeURIComponent(x.key) + '">' + DM_RED[x.red] + '</a>').join('') +
         '<button class="btn sm ai" id="bai">✦ Consejo</button><button class="btn sm line" id="bact">Registrar actividad</button><button class="btn sm line" id="btask">+ Tarea</button>' + (can('cotizar') ? '<button class="btn sm dark" id="bcot">Cotizar</button>' : '') + (S.integraciones.whatsapp && l.telefono ? '<button class="btn sm line" id="wapi">Brochure por API</button>' : '') + '</div></div>' : '') +
       '<div class="ds"><h3>Tareas pendientes</h3>' + taskList(openT(l).map(x => [l, x]), false) + '</div>' +
       (Q.length ? '<div class="ds"><h3>Cotizaciones</h3><ul class="mini">' + Q.map(q => '<li data-quote="' + q.id + '"><span><b>' + esc(q.num) + '</b> · sitio ' + esc(q.sitio_id) + ' · ' + fUF(q.precio_uf) + '</span><small><span class="qe ' + q.estado + '">' + QE[q.estado] + '</span>' + ((q.vistas || []).length ? ' · 👁 ' + q.vistas.length : '') + '</small></li>').join('') + '</ul></div>' : '') +
