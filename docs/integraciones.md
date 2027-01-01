@@ -107,3 +107,17 @@ Los datos se guardan en `db.marketing` (`api/_marketing.js`). Cargar dos veces e
 **Clarity**
 1. clarity.microsoft.com › proyecto del sitio › Settings › **Data Export** › Generate new API token.
 2. Vercel: `CLARITY_TOKEN` = el token. (La API de Clarity entrega solo el último día y 10 consultas diarias: el CRM consulta una vez al día.)
+
+## Mensajes de Instagram y Messenger (pestaña «Mensajes»)
+
+Muestra los mensajes directos de las cuentas de Polcura conectadas en Zernio, permite responderlos y unir cada conversación con la ficha del cliente (`api/_mensajes.js`, API v2 de Zernio).
+
+1. zernio.com/dashboard/api-keys › **Create API key** (la clave se muestra una sola vez; empieza con `sk_`).
+2. Vercel › proyecto del CRM › Settings › Environment Variables: `ZERNIO_API_KEY` = la clave. Volver a publicar.
+
+- La cuenta de Zernio también tiene redes de otros proyectos. El CRM solo lee y responde en las cuentas de `PROYECTO.mensajeria.cuentas` (`api/_proyecto.js`). Si una cuenta se desconecta y se vuelve a crear en Zernio, hay que actualizar ahí su id.
+- Las conversaciones se leen en vivo y no se copian a la base. En la base quedan el vínculo con el cliente (`lead.dm`), las marcadas como atendidas (`db.dm_ok`) y, en el historial de la ficha, las respuestas enviadas desde el CRM.
+- «Por responder»: conversaciones de los últimos 30 días donde el cliente escribió último, o donde solo contestó el saludo automático.
+- Meta deja responder hasta 7 días después del último mensaje del cliente (pasadas 24 h, solo si escribe una persona). Después, el CRM bloquea la respuesta.
+- Quien ve todo el equipo ve todas las conversaciones; un vendedor, solo las de sus clientes. Marketing puede leer, no responder.
+- WhatsApp se suma cuando esté la API de WhatsApp Business.
