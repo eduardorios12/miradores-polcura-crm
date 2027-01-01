@@ -28,6 +28,7 @@ export const PROYECTO = {
   mensajeria: {
     cuentas: { instagram: '6b37d73567905c30522972c5', facebook: '6b37d670e1cb75610b25b358' },
     respuestasAutomaticas: ['¡Hola! Gracias por ponerte en contacto con nosotros. Recibimos tu mensaje'],
+    desdeUf: 1970, // precio «desde» que dicen las respuestas automáticas (el de la publicidad)
   },
   web: '',                              // dominio del sitio .cl · POR CONFIRMAR (ej. miradoresdepolcura.cl)
   plantillaWhatsApp: 'brochure_polcura', // plantilla aprobada en Meta para enviar el brochure (WHATSAPP_TEMPLATE la reemplaza)

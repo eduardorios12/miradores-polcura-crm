@@ -438,15 +438,17 @@
     if (Date.now() - DM.t > 45e3) dmCargar();
     const q = DM.q.toLowerCase(), L = (DM.lista || []).filter(x => (DM.filtro === 'pend' ? x.pendiente : DM.filtro === 'todas' || x.red === DM.filtro) && (!q || [x.nombre, x.usuario, x.ultimo, (byId(x.lead_id) || {}).nombre].join(' ').toLowerCase().indexOf(q) > -1));
     const filtros = [['todas', 'Todas'], ['pend', 'Por responder' + (dmPend() ? ' (' + dmPend() + ')' : '')], ['instagram', 'Instagram'], ['facebook', 'Messenger']];
-    m.innerHTML = (DM.error ? '<p class="dmav">' + esc(DM.error) + '</p>' : '') + DM.avisos.map(a => '<p class="dmav">' + esc(a) + '</p>').join('') +
+    const au = S.config.dm_auto || {};
+    m.innerHTML = (can('automatizaciones') ? '<div class="dmauto"><span>Respuestas automáticas: <b>' + (au.activo ? 'encendidas' : 'apagadas') + '</b></span><button class="btn sm line" id="dmAuto">' + (au.activo ? 'Ver y editar' : 'Revisar y encender') + '</button></div>' : '') + (DM.error ? '<p class="dmav">' + esc(DM.error) + '</p>' : '') + DM.avisos.map(a => '<p class="dmav">' + esc(a) + '</p>').join('') +
       '<div class="dm' + (c ? ' abierta' : '') + '"><div class="dml"><div class="dmf"><input type="search" id="dmQ" placeholder="Buscar en mensajes" value="' + esc(DM.q) + '"><div class="cz-q">' + filtros.map(f => '<button type="button" data-dmf="' + f[0] + '" class="' + (DM.filtro === f[0] ? 'on' : '') + '">' + f[1] + '</button>').join('') + '</div></div>' +
       '<div id="dmL" class="dmlist">' + (!DM.lista ? '<p class="empty">' + (DM.error ? 'No se pudieron leer los mensajes.' : 'Leyendo mensajes…') + '</p>' : L.map(x => {
         const l = byId(x.lead_id);
-        return '<a href="#/mensajes/' + encodeURIComponent(x.key) + '" class="dmi' + (x.key === key ? ' on' : '') + (x.pendiente ? ' pend' : '') + '"><span class="av">' + initials(x.nombre.replace(/[._]/g, ' ')) + '</span><div><b>' + esc(l ? l.nombre : x.nombre) + '</b><p>' + esc(x.ultimo === '[Attachment]' ? 'Foto, video o archivo' : x.ultimo) + '</p><small>' + DM_RED[x.red] + (l ? ' · ' + S.etapa_n[l.etapa] : '') + (x.pendiente ? ' · <b class="red">' + (x.soloAuto ? 'Solo saludo automático' : 'Por responder') + '</b>' : '') + '</small></div><time>' + dmHora(x.t) + '</time></a>';
+        return '<a href="#/mensajes/' + encodeURIComponent(x.key) + '" class="dmi' + (x.key === key ? ' on' : '') + (x.pendiente ? ' pend' : '') + '"><span class="av">' + initials(x.nombre.replace(/[._]/g, ' ')) + '</span><div><b>' + esc(l ? l.nombre : x.nombre) + '</b><p>' + esc(x.ultimo === '[Attachment]' ? 'Foto, video o archivo' : x.ultimo) + '</p><small>' + DM_RED[x.red] + (l ? ' · ' + S.etapa_n[l.etapa] : '') + (x.pendiente ? ' · <b class="red">' + (x.soloAuto ? 'Solo respuesta automática' : 'Por responder') + '</b>' : '') + '</small></div><time>' + dmHora(x.t) + '</time></a>';
       }).join('') || '<p class="empty">No hay conversaciones con ese filtro.</p>') + '</div></div><div class="dmh">' + (c ? dmHiloHtml(c) : key && DM.lista ? '<p class="empty">Esa conversación no está disponible. <a href="#/mensajes">Ver todas</a></p>' : '<p class="empty">Elige una conversación para leerla.</p>') + '</div></div>';
     $('#dmL', m).scrollTop = y;
     $$('[data-dmf]', m).forEach(b => b.onclick = () => { DM.filtro = b.dataset.dmf; render(); });
     $('#dmQ', m).oninput = e => { DM.q = e.target.value; const p = e.target.selectionStart; render(); const i = $('#dmQ'); i.focus(); try { i.setSelectionRange(p, p); } catch (x) {} };
+    if ($('#dmAuto', m)) $('#dmAuto', m).onclick = dmAutoModal;
     if (!c) return;
     const h = DM.hilos[key]; if (!h || (!h.cargando && h.de !== c.t)) dmHiloCargar(key);
     const log = $('#dmLog', m); if (log) log.scrollTop = abajo ? log.scrollHeight : yLog;
@@ -489,6 +491,29 @@
       h.mensajes.push({ mio: true, txt, t: new Date().toISOString(), adj: [] }); c.pendiente = false; c.ultimo = txt; c.t = h.de = new Date().toISOString();
       toast('Mensaje enviado por ' + DM_RED[c.red]); dmPinta(); setTimeout(() => dmCargar(), 4000);
     }).catch(() => { h.enviando = false; toast('No hubo respuesta del CRM. Revisa la conversación antes de reenviar.', 7000); dmPinta(); });
+  }
+  // Respuestas automáticas: interruptor, textos y un simulador que no envía nada.
+  function dmAutoModal() {
+    api('dm_auto', {}).then(r => {
+      if (!r.ok) return toast(r.error || 'No se pudieron abrir');
+      const d = modal('<h2>Respuestas automáticas</h2><p class="hint">Contestan solas en Instagram y Messenger. Callan si una persona del equipo escribió en las últimas 24 horas, y la conversación sigue «Por responder» hasta que alguien la atienda.</p>' +
+        '<div class="dmsw"><label class="sw"><input type="checkbox" id="daOn"' + (r.activo ? ' checked' : '') + '><i></i></label><b id="daSt"></b></div>' +
+        '<form id="daP" class="dmprueba"><label>Prueba: escribe como si fueras un cliente<input id="daTxt" placeholder="Hola, ¿cuánto cuesta?" maxlength="500"></label><div class="row"><label class="chkl"><input type="checkbox" id="daPri" checked> Es su primer mensaje</label><button class="btn sm dark">Probar</button></div><div id="daR" aria-live="polite"></div></form>' +
+        '<h3>Textos</h3><p class="hint">Lo que está entre llaves se completa solo: {desde_uf}, {desde_pesos} (con la UF del día), {link_whatsapp} y {brochure}.</p>' +
+        r.msgs.map(x => '<details class="dmtx" data-id="' + x.id + '"><summary><span><b>' + esc(x.n) + '</b><small>' + esc(x.cuando) + '</small></span><small class="off">' + (x.on ? '' : 'apagado') + '</small></summary><label class="chkl"><input type="checkbox"' + (x.on ? ' checked' : '') + '> Usar este mensaje</label><textarea rows="7" maxlength="900" aria-label="Texto: ' + esc(x.n) + '">' + esc(x.txt) + '</textarea><button type="button" class="lnk">Volver al texto original</button></details>').join('') +
+        '<label class="chkl"><input type="checkbox" id="daCrear"' + (r.crear ? ' checked' : '') + '> Crear el cliente en el CRM cuando deje su teléfono o correo</label><div class="row"><button class="btn" id="daG" type="button">Guardar textos</button></div>', true);
+      const estado = on => { $('#daSt', d).textContent = on ? 'Encendidas' : 'Apagadas'; S.config.dm_auto = { ...S.config.dm_auto, activo: on }; }; estado(r.activo);
+      const leer = () => Object.fromEntries($$('.dmtx', d).map(x => [x.dataset.id, { on: $('input', x).checked, txt: $('textarea', x).value }]));
+      const guardar = () => api('dm_auto_guardar', { msgs: leer(), crear: $('#daCrear', d).checked });
+      $$('.dmtx', d).forEach(x => { $('.lnk', x).onclick = () => { $('textarea', x).value = r.msgs.find(y => y.id === x.dataset.id).original; }; $('input', x).onchange = e => { $('.off', x).textContent = e.target.checked ? '' : 'apagado'; }; });
+      $('#daP', d).onsubmit = e => { e.preventDefault(); const txt = $('#daTxt', d).value.trim(); if (!txt) return; api('dm_auto_probar', { txt, primero: $('#daPri', d).checked, msgs: leer() }).then(p => { $('#daR', d).innerHTML = !p.ok ? '<p class="red">' + esc(p.error || 'No se pudo probar') + '</p>' : p.texto ? '<div class="dmm mio">' + esc(p.texto).replace(/\n/g, '<br>') + '</div><div class="dmbt">' + p.botones.map(b => '<span>' + esc(b) + '</span>').join('') + '</div>' : '<p class="hint">No contesta. ' + esc(p.motivo) + '.</p>'; }).catch(() => toast('Sin conexión con el CRM')); };
+      $('#daG', d).onclick = e => { e.target.disabled = true; guardar().then(p => toast(p.ok ? 'Textos guardados' : p.error || 'No se pudo guardar')).catch(() => toast('Sin conexión con el CRM')).then(() => { e.target.disabled = false; }); };
+      $('#daOn', d).onchange = e => {
+        const el = e.target, on = el.checked; el.disabled = true; $('#daSt', d).textContent = on ? 'Conectando con Zernio…' : 'Apagando…';
+        guardar().then(p => { if (!p.ok) throw new Error(p.error); return api('dm_auto_activar', { activo: on }); }).then(p => { el.checked = !!p.activo; estado(!!p.activo); toast(p.ok ? (on ? 'Encendidas: ya contestan solas' : 'Apagadas') : p.error || 'No se pudo cambiar', 6000); })
+          .catch(x => { el.checked = !on; estado(!on); toast((x && x.message) || 'No se pudo cambiar', 6000); }).then(() => { el.disabled = false; });
+      };
+    }).catch(() => toast('Sin conexión con el CRM'));
   }
   function dmUnir(c, id) {
     return api('dm_vincular', { key: c.key, lead_id: id, nombre: c.nombre, usuario: c.usuario }).then(r => {

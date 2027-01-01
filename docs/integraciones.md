@@ -121,3 +121,13 @@ Muestra los mensajes directos de las cuentas de Polcura conectadas en Zernio, pe
 - Meta deja responder hasta 7 días después del último mensaje del cliente (pasadas 24 h, solo si escribe una persona). Después, el CRM bloquea la respuesta.
 - Quien ve todo el equipo ve todas las conversaciones; un vendedor, solo las de sus clientes. Marketing puede leer, no responder.
 - WhatsApp se suma cuando esté la API de WhatsApp Business.
+
+### Respuestas automáticas
+
+`api/_respuestas.js`. Se revisan, editan, prueban y encienden en Mensajes › **Respuestas automáticas** (permiso de automatizaciones). Parten apagadas.
+
+- Al encender, el CRM registra en Zernio un webhook `message.received` limitado a las cuentas del proyecto, apuntando a `/api/hook?a=dm` en el mismo dominio desde el que se encendió, y comprueba que llegue. La firma usa un secreto derivado de `CRM_SECRET` (si cambia esa variable, hay que apagar y encender). Al apagar, el webhook queda inactivo.
+- Responde por palabras clave, sin IA: bienvenida, cotizar, precios, formas de pago, ubicación, visita, agua, construcción, información y WhatsApp. Cada respuesta cierra con la invitación a WhatsApp (`wa.me` al número de Configuración › Empresa).
+- Calla si una persona escribió en las últimas 24 h, si el cliente ya pasó de «Contactado», ante cierres («gracias»), rechazos o reclamos, y si ya contestó ese tema en 24 h. Máximo 6 al día por conversación y una sola vez por mensaje.
+- Si el cliente escribe su teléfono o correo, crea su ficha (se puede desactivar). Si ya hay un cliente con ese dato, solo sugiere unirla.
+- El precio «desde» sale de `PROYECTO.mensajeria.desdeUf`. En la base quedan `config.dm_auto` (interruptor y textos cambiados) y `dm_bot` (qué se contestó, 60 días).

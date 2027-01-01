@@ -8,7 +8,8 @@ import { planillaScript } from './_planilla.js';
 import { contarPendientes } from './_entradas.js';
 import { reintentarPendientes } from './lead.js';
 import { llavePublica, guardarSub, borrarSub, misDispositivos, pushPrueba } from './_push.js';
-import { mensajeriaOn, listar as dmListar, hilo as dmHilo, responder as dmResponder, keyOk, redN } from './_mensajes.js';
+import { mensajeriaOn, listar as dmListar, hilo as dmHilo, responder as dmResponder, keyOk, redN, dmLead, dmVincular } from './_mensajes.js';
+import { TEMAS, conf as autoConf, limpiarMsgs, variables, decidir, conectar, desconectar } from './_respuestas.js';
 import { upsert as mktUpsert, borrar as mktBorrar, pull as mktPull, applyPull as mktApply, realtimeGA4, CONECTORES, TIPOS as MKT_TIPOS } from './_marketing.js';
 
 const LEAD_CAMPOS = ['visita_fecha', 'visita_hora', 'sitio', 'valor', 'motivo_perdida', 'nombre', 'telefono', 'email', 'rut', 'canal', 'campana', 'comuna', ...CAL];
@@ -25,14 +26,7 @@ async function commit(fn) {
   return out;
 }
 // Mensajes directos: el cliente vinculado a una conversación, y quién puede verla (quien ve todo, o el vendedor de ese cliente).
-const dmLead = (db, key) => db.leads.find(l => (l.dm || []).some(x => x.key === key));
 const dmVe = (db, me, key) => { const l = dmLead(db, key); return can(me, 'ver_todo') || (!!l && canSee(me, l)); };
-const dmVincular = (db, lead, c, autor) => {
-  db.leads.forEach(l => { if (l.dm) l.dm = l.dm.filter(x => x.key !== c.key); });
-  const red = c.key.split(':')[0];
-  fixLead(lead); lead.dm = (lead.dm || []).concat({ key: c.key, red, nombre: clean(c.nombre, 80), usuario: clean(c.usuario, 60) });
-  hist(lead, 'cambio', `Conversación de ${redN(red)} vinculada${c.usuario ? ': @' + clean(c.usuario, 60) : ''}`, autor);
-};
 const firstContact = (l, u) => { if (!l.primer_contacto) { l.primer_contacto = new Date().toISOString(); l.primer_contacto_por = u.id; } };
 
 export default async function handler(req, res) {
@@ -236,17 +230,40 @@ export default async function handler(req, res) {
       if (!mensajeriaOn()) return json(res, 200, { ok: false, falta: true, error: 'Falta la clave de Zernio (ZERNIO_API_KEY)' });
       const ext = async p => { try { return await p; } catch (e) { throw new E(502, e.message); } };
       if (a === 'dm_list') {
-        const r = await ext(dmListar());
+        const r = await ext(dmListar(db.dm_bot));
         const conversaciones = r.conversaciones.filter(c => dmVe(db, me, c.key)).map(c => {
           const l = dmLead(db, c.key), ok = db.dm_ok?.[c.key];
           return { ...c, lead_id: l?.id || '', pendiente: !!c.pendiente && !(ok && ok >= c.t) };
         });
         return json(res, 200, { ok: true, conversaciones, avisos: r.avisos });
       }
+      // Respuestas automáticas: ver y editar los textos, encender o apagar, y probar sin enviar nada.
+      if (a.startsWith('dm_auto')) {
+        if (!can(me, 'automatizaciones')) deny();
+        const host = clean(req.headers['x-forwarded-host'] || req.headers.host, 120), base = (/^localhost/.test(host) ? 'http://' : 'https://') + host;
+        const ver = x => { const c = autoConf(x); return { activo: c.activo, crear: c.crear, msgs: TEMAS.map(t => ({ id: t.id, n: t.n, cuando: t.cuando, original: t.txt, ...c.msgs[t.id] })) }; };
+        if (a === 'dm_auto') return json(res, 200, { ok: true, ...ver(db) });
+        if (a === 'dm_auto_probar') {
+          const c = { msgs: Object.fromEntries(Object.entries(limpiarMsgs(d.msgs)).map(([k, v]) => [k, { on: v.on, txt: v.txt || TEMAS.find(t => t.id === k).txt }])) };
+          return json(res, 200, { ok: true, ...decidir(clean(d.txt, 1000), c, variables(db, db.config.dm_auto?.base || base), { conocido: !d.primero }) });
+        }
+        if (a === 'dm_auto_guardar') {
+          const r = await tx(x => { const c = x.config.dm_auto = x.config.dm_auto || {}; c.msgs = limpiarMsgs(d.msgs, c.msgs); c.crear = d.crear !== false; return ver(x); });
+          return json(res, 200, { ok: true, ...r });
+        }
+        if (a === 'dm_auto_activar') {
+          const poner = (activo, id) => tx(x => { x.config.dm_auto = { ...x.config.dm_auto, activo, base, por: me.nombre, desde: new Date().toISOString() }; x.secretos = x.secretos || {}; if (id) x.secretos.dm_webhook = id; return ver(x); });
+          const wid = db.secretos?.dm_webhook;
+          if (!d.activo) { const r = await poner(false); await desconectar(wid); return json(res, 200, { ok: true, ...r }); }
+          const k = await ext(conectar(wid, base)), r = await poner(!k.error, k.id);
+          return json(res, 200, { ok: !k.error, error: k.error, ...r });
+        }
+        return json(res, 400, { ok: false });
+      }
       if (!keyOk(d.key) || !dmVe(db, me, d.key)) deny();
       const [red, pid] = d.key.split(':'), persona = can(me, 'ver_todo') ? '' : pid;
       if (a === 'dm_hilo') {
-        const r = await ext(dmHilo(red, d.conv, persona));
+        const r = await ext(dmHilo(red, d.conv, persona, db.dm_bot?.[d.key]?.txt));
         const { telefono, email } = r.escritos;
         const s = !dmLead(db, d.key) && (telefono || email) ? db.leads.find(l => canSee(me, l) && ((telefono && l.telefono === telefono) || (email && l.email === email))) : null;
         return json(res, 200, { ok: true, ...r, sugerido: s?.id || '' });
