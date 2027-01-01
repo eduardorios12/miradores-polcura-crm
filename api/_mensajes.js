@@ -4,15 +4,17 @@
 // La cuenta de Zernio tiene también redes de otros proyectos: aquí solo se aceptan las de PROYECTO.mensajeria.
 import { clean, normTel, normMail } from './_lib.js';
 import { PROYECTO } from './_proyecto.js';
+import { hist, fixLead } from './_db.js';
 
 const API = () => (process.env.ZERNIO_API_URL || 'https://api.zernio.com/v2').replace(/\/+$/, '');
-const CUENTAS = PROYECTO.mensajeria?.cuentas || {};
+export const CUENTAS = PROYECTO.mensajeria?.cuentas || {};
 const HORA = 36e5, DIA = 24 * HORA;
 const RED = { instagram: 'Instagram', facebook: 'Messenger' };
+export const cuentaDe = red => (Object.hasOwn(CUENTAS, red || '') ? CUENTAS[red] : '');
 export const redN = p => RED[p] || p;
 export const mensajeriaOn = () => !!process.env.ZERNIO_API_KEY && Object.keys(CUENTAS).length > 0;
 
-async function zernio(ruta, { method = 'GET', body, headers = {} } = {}) {
+export async function zernio(ruta, { method = 'GET', body, headers = {} } = {}) {
   let r;
   try {
     r = await fetch(API() + ruta, { method, headers: { Authorization: 'Bearer ' + process.env.ZERNIO_API_KEY, ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000) });
@@ -21,44 +23,45 @@ async function zernio(ruta, { method = 'GET', body, headers = {} } = {}) {
   if (!r.ok) {
     const err = j.error && typeof j.error === 'object' ? j.error : j, code = String(err.code || '');
     console.error('ZERNIO', r.status, ruta.split('?')[0], code, String(err.message || j.error || '').slice(0, 200));
-    throw new Error(r.status === 401 && !/platform|reconnect/.test(code) ? 'Zernio no aceptó la clave. Revisa ZERNIO_API_KEY en Vercel.'
+    throw Object.assign(new Error(r.status === 401 && !/platform|reconnect/.test(code) ? 'Zernio no aceptó la clave. Revisa ZERNIO_API_KEY en Vercel.'
       : /reconnect|disconnected|scope_missing/.test(code) ? 'La cuenta se desconectó en Zernio: hay que volver a conectarla ahí.'
       : r.status === 429 ? 'Zernio pidió esperar un momento. Intenta de nuevo en un minuto.'
-      : 'Zernio respondió con un error' + (err.message ? ': ' + clean(err.message, 160) : ' (' + r.status + ')'));
+      : 'Zernio respondió con un error' + (err.message ? ': ' + clean(err.message, 160) : ' (' + r.status + ')')), { status: r.status });
   }
   return j;
 }
 
-const plano = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export const plano = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const AUTO = (PROYECTO.mensajeria?.respuestasAutomaticas || []).map(plano).filter(Boolean);
-export const esAutomatica = txt => { const t = plano(txt); return AUTO.some(a => t.startsWith(a)); };
+// `propios`: comienzo de los textos que mandaron las respuestas automáticas del CRM en esa conversación (db.dm_bot[key].txt).
+export const esAutomatica = (txt, propios = []) => { const t = plano(txt); return AUTO.some(a => t.startsWith(a)) || (t.length >= 20 && propios.some(a => t.startsWith(a) || a.startsWith(t))); };
 const tiempo = x => Date.parse(x) || 0;
 const iso = x => (tiempo(x) ? new Date(tiempo(x)).toISOString() : '');
 const web = u => (/^https:\/\//.test(u || '') ? u : '');
 export const keyOk = k => /^(instagram|facebook):[\w.-]{3,80}$/.test(String(k || ''));
 
-function mensaje(m) {
+function mensaje(m, propios) {
   return {
     id: String(m.id || ''), mio: m.direction === 'outgoing', txt: String(m.message || '').slice(0, 4000), t: iso(m.sentAt || m.createdAt),
-    auto: m.direction === 'outgoing' && esAutomatica(m.message), borrado: !!m.isDeleted, historia: !!m.isStoryMention,
+    auto: m.direction === 'outgoing' && esAutomatica(m.message, propios), borrado: !!m.isDeleted, historia: !!m.isStoryMention,
     adj: (m.attachments || []).slice(0, 10).map(a => ({ tipo: clean(a.type, 20) || 'archivo', url: web(a.url) })),
   };
 }
 // Últimos mensajes de una conversación, del más antiguo al más nuevo. Comprueba que sea de una cuenta de este proyecto.
 // Con `persona`, exige además que los mensajes recibidos sean de esa persona (vendedores: solo ven las de sus clientes).
-async function leer(red, conv, limit = 100, persona = '') {
+async function leer(red, conv, limit = 100, persona = '', propios = []) {
   const cuenta = CUENTAS[red]; if (!cuenta || !/^[\w.:=-]{3,300}$/.test(String(conv || ''))) throw new Error('Conversación no válida');
   const j = await zernio(`/conversations/${encodeURIComponent(conv)}/messages?limit=${limit}&sort=sent-desc&accountId=${cuenta}`);
   const ms = Array.isArray(j.data) ? j.data : [];
   if (ms.some(m => m.accountId !== cuenta)) throw new Error('Esa conversación no es de ' + PROYECTO.nombre);
   if (persona) { const de = ms.filter(m => m.direction === 'incoming'); if (!de.length || de.some(m => String(m.senderId) !== persona)) throw new Error('No se pudo comprobar que esa conversación sea de tu cliente'); }
-  return ms.map(mensaje).sort((a, b) => a.t.localeCompare(b.t));
+  return ms.map(m => mensaje(m, propios)).sort((a, b) => a.t.localeCompare(b.t));
 }
 
 // ¿Quién habló último? La lista de Zernio no lo dice, así que se mira el último mensaje (y se recuerda mientras no cambie).
 const ultimos = new Map();
-async function ultimoDelCliente(c) {
-  if (esAutomatica(c.ultimo)) return true; // solo contestó el saludo automático: falta una respuesta de verdad
+async function ultimoDelCliente(c, propios) {
+  if (esAutomatica(c.ultimo, propios)) return true; // solo contestó el saludo automático: falta una respuesta de verdad
   const k = c.key + '|' + c.t;
   if (!ultimos.has(k)) {
     const ms = await leer(c.red, c.id, 1);
@@ -70,7 +73,7 @@ async function ultimoDelCliente(c) {
 async function enGrupos(xs, n, fn) { for (let i = 0; i < xs.length; i += n) await Promise.all(xs.slice(i, i + n).map(fn)); }
 
 // Conversaciones de las cuentas del proyecto, la más reciente primero. Si una red falla, se muestran las demás y se avisa.
-export async function listar() {
+export async function listar(bot = {}) {
   const avisos = [], out = [];
   await Promise.all(Object.entries(CUENTAS).map(async ([red, cuenta]) => {
     try {
@@ -89,7 +92,7 @@ export async function listar() {
   }));
   out.sort((a, b) => b.t.localeCompare(a.t));
   await enGrupos(out.filter(c => Date.now() - tiempo(c.t) < 30 * DIA), 6, async c => {
-    try { c.pendiente = await ultimoDelCliente(c); c.soloAuto = esAutomatica(c.ultimo); } catch { c.pendiente = false; }
+    try { const propios = bot[c.key]?.txt; c.pendiente = await ultimoDelCliente(c, propios); c.soloAuto = esAutomatica(c.ultimo, propios); } catch { c.pendiente = false; }
   });
   return { conversaciones: out, avisos };
 }
@@ -109,8 +112,8 @@ export function datosEscritos(ms) {
   }
   return { telefono, email };
 }
-export async function hilo(red, conv, persona) {
-  const mensajes = await leer(red, conv, 100, persona);
+export async function hilo(red, conv, persona, propios) {
+  const mensajes = await leer(red, conv, 100, persona, propios);
   return { mensajes, ventana: ventana(mensajes), escritos: datosEscritos(mensajes) };
 }
 export async function responder(red, conv, txt, idem, persona) {
@@ -118,3 +121,22 @@ export async function responder(red, conv, txt, idem, persona) {
   if (v.estado === 'cerrada') throw new Error('Pasaron más de 7 días desde su último mensaje: Meta ya no permite responder por aquí hasta que vuelva a escribir.');
   await zernio('/messages', { method: 'POST', headers: { 'Idempotency-Key': idem }, body: { conversationId: conv, accountId: CUENTAS[red], message: txt, ...(v.estado === 'humano' ? { messageTag: 'HUMAN_AGENT' } : {}) } });
 }
+
+// Para las respuestas automáticas: nunca llevan messageTag. Si Meta no acepta los botones, va solo el texto.
+export const leerHilo = (red, conv, propios) => leer(red, conv, 100, '', propios);
+export async function enviarAuto(red, conv, txt, botones, idem) {
+  const body = { conversationId: conv, accountId: CUENTAS[red], message: txt };
+  const post = (b, k) => zernio('/messages', { method: 'POST', headers: { 'Idempotency-Key': k }, body: b });
+  if (!botones.length) return post(body, idem);
+  try { return await post({ ...body, quickReplies: botones.map(b => ({ title: b, payload: 'crm_' + plano(b).replace(/ /g, '_') })) }, idem); }
+  catch (e) { if (![400, 422].includes(e.status)) throw e; return post(body, idem + '-t'); }
+}
+
+// ---------- vínculo con la ficha del cliente ----------
+export const dmLead = (db, key) => db.leads.find(l => (l.dm || []).some(x => x.key === key));
+export const dmVincular = (db, lead, c, autor) => {
+  db.leads.forEach(l => { if (l.dm) l.dm = l.dm.filter(x => x.key !== c.key); });
+  const red = c.key.split(':')[0];
+  fixLead(lead); lead.dm = (lead.dm || []).concat({ key: c.key, red, nombre: clean(c.nombre, 80), usuario: clean(c.usuario, 60) });
+  hist(lead, 'cambio', `Conversación de ${redN(red)} vinculada${c.usuario ? ': @' + clean(c.usuario, 60) : ''}`, autor);
+};

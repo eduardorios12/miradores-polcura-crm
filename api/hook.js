@@ -3,6 +3,7 @@
 //   cot   · cotización pública para el cliente (?id=&k=)
 //   meta  · webhook de formularios de Meta Lead Ads (Facebook / Instagram)
 //   wa    · webhook de WhatsApp Business (mensajes entrantes)
+//   dm    · aviso de Zernio: mensaje nuevo de Instagram o Messenger (respuestas automáticas)
 //   mkt   · métricas de marketing desde otra máquina (Adspirer, Make, Zapier, Apps Script) con x-api-key = INGEST_KEY
 import crypto from 'node:crypto';
 import { json, rawBody, qp, clean, normTel, today, chatLead, ufHoy, aplicarUf } from './_lib.js';
@@ -11,6 +12,7 @@ import { load, tx, backup, upsertLead, hist, fixLead } from './_db.js';
 import { tick, fire, runFx, applyFxLog } from './_auto.js';
 import { digest } from './_coach.js';
 import { pushLead } from './_push.js';
+import { firmaOk, recibir } from './_respuestas.js';
 import { reintentarPendientes } from './lead.js';
 import { upsert as mktUpsert, pull as mktPull, applyPull as mktApply, TIPOS as MKT_TIPOS, FUENTES as MKT_FUENTES } from './_marketing.js';
 
@@ -100,6 +102,15 @@ export default async function handler(req, res) {
         const logs = await runFx(fx); if (logs.length) await tx(db => { applyFxLog(db, logs); return true; });
       }
       return json(res, 200, { ok: true, n: ids.length });
+    }
+
+    if (a === 'dm') {
+      if (req.method !== 'POST') return json(res, 405, { ok: false });
+      const raw = await rawBody(req);
+      if (!firmaOk(req.headers, raw)) return json(res, 401, { ok: false });
+      const r = await recibir(JSON.parse(raw));
+      console.log('DM', r);
+      return json(res, 200, { ok: true, r });
     }
 
     if (a === 'wa') {
